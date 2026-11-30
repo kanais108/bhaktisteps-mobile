@@ -43,16 +43,31 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = file(keystoreProperties["storeFile"] as String)
-            storePassword = keystoreProperties["storePassword"] as String
+            // Debug builds do not require access to the production upload key.
+            if (keystorePropertiesFile.exists()) {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+            }
         }
     }
 
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+// Never substitute a debug key for a release build.
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project &&
+            (it.name.startsWith("assemble") || it.name.startsWith("bundle") ||
+             it.name.startsWith("package") || it.name.startsWith("sign")) &&
+            it.name.contains("Release", ignoreCase = true) }) {
+        check(keystorePropertiesFile.exists()) {
+            "Release signing requires android/key.properties and the existing upload keystore."
         }
     }
 }
