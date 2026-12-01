@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'dashboard_provider.dart';
+import '../book_marathon/book_marathon_screen.dart';
 import '../events/events_provider.dart';
 import '../sadhana/sadhana_today_provider.dart';
 import '../../navigation/app_router.dart';
@@ -58,6 +59,19 @@ class HomeScreen extends ConsumerWidget {
                       const _Header(),
                       const SizedBox(height: 20),
                       const _DailyBlessingCard(),
+                      const SizedBox(height: 16),
+                      Card(
+                        color: const Color(0xFFFFF3DC),
+                        child: ListTile(
+                          leading: const Icon(Icons.menu_book_rounded, color: Color(0xFF98531E)),
+                          title: const Text('Book Marathon', style: TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: const Text('Record book distribution and view progress'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const BookMarathonScreen(),
+                          )),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       const _SadhanaStatusCard(),
                       const SizedBox(height: 18),
