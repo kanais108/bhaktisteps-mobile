@@ -568,7 +568,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
         ],
       ),
       child: ExpansionTile(
-        key: PageStorageKey('sadhana-$title'),
+        key: ValueKey('sadhana-$title'),
         initiallyExpanded: title == 'Daily Entry',
         maintainState: true,
         tilePadding: EdgeInsets.zero,
@@ -1029,7 +1029,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           const SizedBox(height:12),
                           _optionalMetric(targetController,'Daily chanting target','Choose your own target','rounds'),
                           const SizedBox(height:12),
-                          ExpansionTile(childrenPadding:const EdgeInsets.fromLTRB(2,12,2,12),tilePadding:EdgeInsets.zero,title:const Text('Morning chanting (optional)',style:TextStyle(fontWeight:FontWeight.w700)),children:[
+                          ExpansionTile(key: const ValueKey('morning-chanting'),childrenPadding:const EdgeInsets.fromLTRB(2,12,2,12),tilePadding:EdgeInsets.zero,title:const Text('Morning chanting (optional)',style:TextStyle(fontWeight:FontWeight.w700)),children:[
                             _optionalMetric(before6Controller,'Rounds before 6 AM','Early morning rounds','rounds'),
                             const SizedBox(height:12),
                             _optionalMetric(by10Controller,'Rounds by 10 AM','Include rounds before 6 AM','rounds'),
@@ -1122,7 +1122,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                               ['humilityService','Humility service']
                             ].map((item)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(g[item[0]]==true?Icons.check_circle_rounded:Icons.radio_button_unchecked_rounded,color:g[item[0]]==true?green:textMuted),title:Text(item[1]),trailing:Text(g[item[0]]==true?'Recorded':'Not yet'))),
                           ]),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Saved goal summary unavailable')),
-                          ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Record goal activities'),children:[
+                          ExpansionTile(key: const ValueKey('goal-activities'),tilePadding:EdgeInsets.zero,title:const Text('Record goal activities'),children:[
                            _goalToggle('Festival / Sunday feast (weekly)',festivalFeast,(v)=>setState(()=>festivalFeast=v)),
                            _goalToggle('Preaching activity (fortnightly)',preaching,(v)=>setState(()=>preaching=v)),
                            _goalToggle('Mentee meeting (fortnightly)',mentorMeeting,(v)=>setState(()=>mentorMeeting=v)),
