@@ -14,7 +14,7 @@ String libraryDay(DateTime date)=>date.toIso8601String().split('T').first;
 const _ink=Color(0xFF25416F);
 const _blue=Color(0xFF2F6FED);
 const _gold=Color(0xFFAD752F);
-const _paper=Color(0xFFF8FAFC);
+const _paper=Color(0xFFFFFCF6);
 const _colors=[Color(0xFF315C99),Color(0xFF805A9D),Color(0xFFB36C30),Color(0xFF3A7E76)];
 
 Map<String,dynamic> _map(dynamic value)=>value is Map?Map<String,dynamic>.from(value):{};
@@ -31,6 +31,9 @@ String _error(Object e)=>'Unable to complete request. Check the connection and t
 
 final libraryProvider=FutureProvider.autoDispose.family<List<Map<String,dynamic>>,String>((ref,day) async{
  if(ref.watch(selectedUserProvider)==null)return [];
+ final link=ref.keepAlive();
+ final expiry=Timer(const Duration(minutes:3),link.close);
+ ref.onDispose(expiry.cancel);
  final response=await ref.read(apiServiceProvider).dio.get('/library',queryParameters:{'day':day});
  return _rows(response.data);
 });
@@ -42,6 +45,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen>{
  String filter='All',query='';
+ bool gridView=true;
  String get day=>libraryDay(DateTime.now());
  @override Widget build(BuildContext context){
   final user=ref.watch(selectedUserProvider);
@@ -62,10 +66,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
      final state=_status(_map(b['progress'])['status']?.toString());
      return (filter=='All'||state==filter)&&(_searchKey(b['title'].toString()).contains(_searchKey(query)));
     }).toList();
-    return RefreshIndicator(onRefresh:() async{ref.invalidate(libraryProvider(day));await ref.read(libraryProvider(day).future);},child:ListView(padding:const EdgeInsets.all(16),children:[
-     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[_ink,_blue],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('Read • Reflect • Grow',style:TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.w800)),
-      const SizedBox(height:8),const Text('Explore Srila Prabhupada’s books and other devotional works on Vedabase, or track your physical book reading.',style:TextStyle(color:Colors.white70)),
+    return RefreshIndicator(onRefresh:() async{ref.invalidate(libraryProvider(day));await ref.read(libraryProvider(day).future);},child:CustomScrollView(physics:const AlwaysScrollableScrollPhysics(),slivers:[
+     SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,0),sliver:SliverList(delegate:SliverChildListDelegate([
+     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[_ink,Color(0xFF355887)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('Your reading journey',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w800)),
+      const SizedBox(height:8),const Text('Read · Reflect · Realize',style:TextStyle(color:Colors.white70)),
       const SizedBox(height:20),Row(children:[_stat('Reading','${started.length}'),_stat('Completed','$completed'),_stat('Today','$minutes min')]),
      ])),
      if(started.isNotEmpty)...[
@@ -74,21 +79,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
      ],
      const SizedBox(height:18),TextField(onChanged:(value)=>setState(()=>query=value),decoration:InputDecoration(hintText:'Search books',prefixIcon:const Icon(Icons.search),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
      const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Wrap(spacing:8,children:['All','Not started','Reading','Completed'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList())),
-     const SizedBox(height:8),const Text('Books',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
+     const SizedBox(height:8),Row(children:[const Expanded(child:Text('Explore books',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:_ink))),IconButton(tooltip:'Grid view',isSelected:gridView,selectedIcon:const Icon(Icons.grid_view_rounded,color:_blue),icon:const Icon(Icons.grid_view_outlined),onPressed:()=>setState(()=>gridView=true)),IconButton(tooltip:'List view',isSelected:!gridView,selectedIcon:const Icon(Icons.view_list_rounded,color:_blue),icon:const Icon(Icons.view_list_outlined),onPressed:()=>setState(()=>gridView=false))]),
      if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No books match this filter.')),
-     ...visible.map((b)=>_bookTile(b,books.indexOf(b),'catalogue')),
+     ]))),
+     if(gridView) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((context,i)=>_gridBook(visible[i],books.indexOf(visible[i])),childCount:visible.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:180,mainAxisExtent:224,crossAxisSpacing:10,mainAxisSpacing:10))),
+     if(!gridView) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverList(delegate:SliverChildBuilderDelegate((context,i)=>_bookTile(visible[i],books.indexOf(visible[i]),'catalogue'),childCount:visible.length))),
+     SliverPadding(padding:const EdgeInsets.all(16),sliver:SliverList(delegate:SliverChildListDelegate([
      const SizedBox(height:8),TextButton.icon(onPressed:()=>_open(Uri.parse('https://vedabase.io/en/library/'),context),icon:const Icon(Icons.open_in_new),label:const Text('Explore the full Vedabase library')),
      const Center(child:Text('Book content is read on Vedabase. No text is copied into Bhakti Steps.',textAlign:TextAlign.center,style:TextStyle(color:Colors.black54,fontSize:12))),
+    ]))),
     ]));
    }));
+ }
+ Widget _gridBook(Map<String,dynamic> book,int index){
+  final p=_map(book['progress']),color=_colors[index%_colors.length];
+  return Card(key:ValueKey('grid-${book['key']}'),color:Colors.white,margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),child:InkWell(onTap:()=>_detail(book),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
+   _cover(book,color,large:true),const SizedBox(height:8),
+   Expanded(child:Align(alignment:Alignment.topCenter,child:Text(book['title'].toString(),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:_ink)))),
+   Text(_status(p['status']?.toString()),maxLines:1,style:TextStyle(fontSize:11,color:p['status']=='COMPLETED'?Colors.green:_gold,fontWeight:FontWeight.w600)),
+  ]))));
  }
  Widget _stat(String title,String value)=>Expanded(child:Column(children:[Text(value,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:19)),Text(title,style:const TextStyle(color:Colors.white70,fontSize:12))]));
  Widget _bookTile(Map<String,dynamic> book,int index,String section){
   final p=_map(book['progress']),color=_colors[index%_colors.length];
   final done=p['status']=='COMPLETED';
   final total=_int(book['units']),units=_int(p['completedUnits']);
-  return TweenAnimationBuilder<double>(key:ValueKey('$section-${book['key']}'),tween:Tween(begin:0.96,end:1),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:260),builder:(context,value,child)=>Transform.scale(scale:value,child:child),child:
-    Card(color:Colors.white,margin:const EdgeInsets.symmetric(vertical:7),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:()=>_detail(book),child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
+  return Card(key:ValueKey('$section-${book['key']}'),color:Colors.white,margin:const EdgeInsets.symmetric(vertical:7),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:()=>_detail(book),child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
       _cover(book,color),
       const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
        Text(book['title'].toString(),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:_ink)),
@@ -97,7 +113,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
        if(total>0)...[const SizedBox(height:6),LinearProgressIndicator(value:done?1:(units/total).clamp(0.0,1.0).toDouble(),color:color,backgroundColor:color.withValues(alpha:.10)),Text('$units / $total ${book['unitLabel']}',style:const TextStyle(fontSize:12))],
        Text('${_int(book['totalMinutes'])} min recorded',style:const TextStyle(color:Colors.black54,fontSize:12))
       ])),const Icon(Icons.chevron_right)
-    ])))));
+    ]))));
  }
  Future<void> _detail(Map<String,dynamic> book) async {
   await Navigator.push(context,MaterialPageRoute(builder:(_)=>BookDetailScreen(book:book)));
@@ -140,6 +156,10 @@ class VedabaseReader extends StatefulWidget {
 }
 class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObserver {
  late final WebViewController controller;
+ late final Widget webContent;
+ final ValueNotifier<int> timerDisplay=ValueNotifier(0);
+ int fontPercent=100;
+ bool warmPaper=false;
  String? pending, saved;
  bool loading=true, failed=false, saving=false;
  Timer? debounce, urlPoll, readingTimer;
@@ -151,7 +171,7 @@ class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObse
  bool get counting=>foreground&&!manuallyPaused&&!loading&&!pageError&&!exiting&&pending!=null;
  @override void didChangeAppLifecycleState(AppLifecycleState state){
   if(!mounted)return;
-  setState((){foreground=state==AppLifecycleState.resumed;consecutiveSeconds=0;lastSample=null;});
+  setState((){foreground=state==AppLifecycleState.resumed;lastSample=null;});
   if(!foreground)unawaited(syncTime());
  }
  void countReading(){
@@ -159,16 +179,17 @@ class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObse
   final now=DateTime.now(), previous=lastSample;
   lastSample=now;
   if(!counting||previous==null||now.difference(previous).inMilliseconds>1800||now.isBefore(previous)){
-   consecutiveSeconds=0;return;
+   return;
   }
-  setState((){
+  {
    elapsedSeconds++;consecutiveSeconds++;
    if(consecutiveSeconds>=60){
     final utc=now.toUtc();
     final tick=DateTime.utc(utc.year,utc.month,utc.day,utc.hour,utc.minute).toIso8601String();
     unsynced[tick]=libraryDay(now);consecutiveSeconds=0;
    }
-  });
+  }
+  timerDisplay.value=elapsedSeconds;
   if(unsynced.isNotEmpty&&!syncingTime&&(elapsedSeconds%15==0||consecutiveSeconds==0))unawaited(syncTime());
  }
  Future<void> syncTime() async{
@@ -182,6 +203,9 @@ class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObse
    if(mounted)setState(()=>timeError=false);
   }catch(_){if(mounted)setState(()=>timeError=true);}
   finally{syncingTime=false;}
+ }
+ Future<void> applyReadingStyle() async {
+  try {await controller.runJavaScript("document.documentElement.style.webkitTextSizeAdjust='$fontPercent%';document.body.style.backgroundColor='${warmPaper?'#fffcf2':''}';");}catch(_) {}
  }
  bool pageError=false, exiting=false;
  void observe(String? link){
@@ -244,12 +268,13 @@ class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObse
     onUrlChange:(change)=>observe(change.url),
     onProgress:(progress){if(progress>=95&&mounted){setState(()=>loading=false);unawaited(captureUrl());}},
     onWebResourceError:(error){if(error.isForMainFrame==true&&mounted)setState((){loading=false;pageError=true;});},
-    onPageFinished:(url){if(!mounted)return;setState(()=>loading=false);observe(url);unawaited(captureUrl());},
+    onPageFinished:(url){if(!mounted)return;setState(()=>loading=false);observe(url);unawaited(captureUrl());unawaited(applyReadingStyle());},
    ))
    ..loadRequest(Uri.parse(allowed(widget.initial)?widget.initial:widget.root));
-  urlPoll=Timer.periodic(const Duration(seconds:2),(_)=>unawaited(captureUrl()));
+  webContent=WebViewWidget(controller:controller);
+  urlPoll=Timer.periodic(const Duration(seconds:3),(_){if(foreground&&!loading&&!exiting)unawaited(captureUrl());});
  }
- @override void dispose(){WidgetsBinding.instance.removeObserver(this);readingTimer?.cancel();debounce?.cancel();urlPoll?.cancel();super.dispose();}
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);readingTimer?.cancel();timerDisplay.dispose();debounce?.cancel();urlPoll?.cancel();super.dispose();}
  @override Widget build(BuildContext context)=>PopScope(
   canPop:false,
   onPopInvokedWithResult:(didPop,_) {if(!didPop)unawaited(exitReader());},
@@ -257,13 +282,13 @@ class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObse
    leading:IconButton(tooltip:'Close reader',icon:const Icon(Icons.close),onPressed:exitReader),
    title:Text(widget.title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w700)),actions:[
    IconButton(tooltip:'Previous web page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.history)),
-   IconButton(tooltip:'Reload',onPressed:()=>controller.reload(),icon:const Icon(Icons.refresh)),
+   PopupMenuButton<String>(tooltip:'Reader options',onSelected:(v) async {if(v=='reload'){await controller.reload();}else if(v=='contents'){await controller.loadRequest(Uri.parse(widget.root));}else if(v=='larger'){fontPercent=(fontPercent+10).clamp(80,150).toInt();await applyReadingStyle();}else if(v=='smaller'){fontPercent=(fontPercent-10).clamp(80,150).toInt();await applyReadingStyle();}else if(v=='paper'){warmPaper=!warmPaper;await applyReadingStyle();}},itemBuilder:(_)=>const [PopupMenuItem(value:'contents',child:Text('Book contents')),PopupMenuItem(value:'larger',child:Text('Larger text')),PopupMenuItem(value:'smaller',child:Text('Smaller text')),PopupMenuItem(value:'paper',child:Text('Toggle warm background')),PopupMenuItem(value:'reload',child:Text('Reload page'))]),
   ]),body:SafeArea(child:Column(children:[
-   Material(color:const Color(0xFFEFF6FF),child:ListTile(dense:true,leading:const Icon(Icons.timer_outlined,color:_blue),title:Text(timerLabel,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),subtitle:Text(counting?'Reading timer active':'Reading timer paused'),trailing:IconButton(tooltip:manuallyPaused?'Resume timer':'Pause timer',onPressed:()=>setState((){manuallyPaused=!manuallyPaused;consecutiveSeconds=0;lastSample=null;}),icon:Icon(manuallyPaused?Icons.play_arrow:Icons.pause)))),
+   Material(color:const Color(0xFFEFF6FF),child:ListTile(dense:true,leading:const Icon(Icons.timer_outlined,color:_blue),title:ValueListenableBuilder<int>(valueListenable:timerDisplay,builder:(_,value,__)=>Text(timerLabel,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),subtitle:Text(counting?'Reading timer active':'Reading timer paused'),trailing:IconButton(tooltip:manuallyPaused?'Resume timer':'Pause timer',onPressed:()=>setState((){manuallyPaused=!manuallyPaused;lastSample=null;}),icon:Icon(manuallyPaused?Icons.play_arrow:Icons.pause)))),
    if(timeError)Wrap(children:[TextButton(onPressed:syncTime,child:const Text('Retry reading-time sync')),TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Exit without unsaved time'))]),
    if(loading)const LinearProgressIndicator(color:_blue),
    if(pageError)TextButton(onPressed:()=>controller.reload(),child:const Text('Page could not load — retry')),
-   Expanded(child:WebViewWidget(controller:controller)),
+   Expanded(child:webContent),
    if(failed)Wrap(children:[TextButton(onPressed:persist,child:const Text('Retry bookmark')),TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Exit without saving'))]),
    Padding(padding:const EdgeInsets.all(8),child:Text(saving?'Saving bookmark…':failed?'Bookmark not saved':saved==null?'Vedabase · loading reading location':'Saved: ${position(saved!)}',style:const TextStyle(fontSize:12))),
   ]))));
@@ -333,13 +358,14 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   final initial=_validLink(bookmark.text.trim())&&bookmark.text.trim().isNotEmpty?bookmark.text.trim():root;
   await Navigator.push(context,MaterialPageRoute(builder:(_)=>VedabaseReader(root:root,initial:initial,title:book['title'].toString(),saveTick:(tickDay,tick) async{
    await api.put('/library/$bookKey/tick',data:{'entryDate':tickDay,'tickAt':tick});
-   if(mounted){ref.invalidate(libraryProvider(tickDay));ref.invalidate(libraryMinutesProvider(tickDay));ref.invalidate(sadhanaEntryForDateProvider(tickDay));ref.invalidate(sadhanaTodayEntryProvider);ref.invalidate(sadhanaHistoryProvider);ref.invalidate(dashboardProvider);}
+   if(mounted){ref.invalidate(libraryMinutesProvider(tickDay));}
   },save:(link,label) async{
    final next=status=='COMPLETED'?'COMPLETED':'READING';
    debugPrint('Library bookmark saving: $bookKey');
    await api.put('/library/$bookKey/progress',data:{'status':next,'position':label,'completedUnits':int.tryParse(units.text.trim()),'bookmarkUrl':link});
-   if(mounted){setState((){status=next;position.text=label;bookmark.text=link;});ref.invalidate(libraryProvider(libraryDay(DateTime.now())));}
+   if(mounted){setState((){status=next;position.text=label;bookmark.text=link;});}
   })));
+  if(mounted){ref.invalidate(libraryProvider(day));ref.invalidate(libraryProvider(libraryDay(DateTime.now())));ref.invalidate(sadhanaEntryForDateProvider(day));ref.invalidate(sadhanaTodayEntryProvider);ref.invalidate(sadhanaHistoryProvider);ref.invalidate(dashboardProvider);}
  }
  Future<void> _history() async{
   try{
