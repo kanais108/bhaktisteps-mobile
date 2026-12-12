@@ -24,7 +24,7 @@ String _searchKey(String value) {
  var result=value.toLowerCase();
  const groups={'a':'āáàâä','i':'īíìîï','u':'ūúùûü','r':'ṛṝ','l':'ḷḹ','s':'śṣ','n':'ñṅṇ','m':'ṁṃ','t':'ṭ','d':'ḍ','h':'ḥ','e':'éèê','o':'óòô'};
  for(final entry in groups.entries){for(final char in entry.value.split('')){result=result.replaceAll(char,entry.key);}}
- return result.replaceAll(RegExp(r'[\u0300-\u036f]'),'').replaceAll(RegExp(r'[^a-z0-9]+'),'');
+ return result.replaceAll(RegExp(r'[\u0300-\u036f]'),'').replaceAll(RegExp(r'[^a-z0-9]+'),'').replaceAll('krishna','krsna').replaceAll('krishn','krsn').replaceAll('shrimad','srimad').replaceAll('shri','sri');
 }
 String _status(String? value)=>switch(value){'READING'=>'Reading','COMPLETED'=>'Completed',_=>'Not started'};
 String _error(Object e)=>'Unable to complete request. Check the connection and try again.';
