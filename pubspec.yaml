@@ -40,6 +40,7 @@ flutter:
     - assets/images/prabhupada_bg.png
     - assets/images/bs_logo.png
     - assets/images/cdmlogoabout_2.jpg
+    - assets/book_covers/
 
 
 flutter_native_splash:
