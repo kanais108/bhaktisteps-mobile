@@ -193,7 +193,7 @@ class _MainScreenState extends State<MainScreen> {
                 ),
               ],
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Row(
               children: List.generate(tabs.length, (tabIndex) {
                 final tab = tabs[tabIndex];
@@ -206,9 +206,9 @@ class _MainScreenState extends State<MainScreen> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOut,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
+                        horizontal: 2,
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
@@ -231,7 +231,7 @@ class _MainScreenState extends State<MainScreen> {
                             size: 24,
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          FittedBox(fit: BoxFit.scaleDown, child: Text(
                             _labelForTab(tab),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -242,7 +242,7 @@ class _MainScreenState extends State<MainScreen> {
                                   : FontWeight.w500,
                               color: selected ? Colors.white : textMuted,
                             ),
-                          ),
+                          )),
                         ],
                       ),
                     ),
