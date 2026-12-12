@@ -1,7 +1,7 @@
 name: Book Marathon Flutter checks
 on:
   push:
-    branches: [feature/book-marathon-2026]
+    branches: [feature/book-marathon-2026, feature/v1.2.0-devotional-enhancements]
   pull_request:
     branches: [feature/post-release-improvements]
 permissions:

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import 'dashboard_provider.dart';
 import '../book_marathon/book_marathon_screen.dart';
+import '../library/library_screen.dart';
 import '../events/events_provider.dart';
 import '../sadhana/sadhana_today_provider.dart';
 import '../../navigation/app_router.dart';
@@ -772,6 +773,13 @@ class _QuickActionsGrid extends ConsumerWidget {
         subtitle: 'Submit daily practice',
         color: const Color(0xFF7C3AED),
         onTap: () => MainScreen.of(context)?.goToTab(AppTab.sadhana),
+      ),
+      _ActionConfig(
+        icon: Icons.menu_book_rounded,
+        title: 'Books',
+        subtitle: 'Read and track progress',
+        color: const Color(0xFF9A5B24),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryScreen())),
       ),
       _ActionConfig(
         icon: Icons.person_rounded,

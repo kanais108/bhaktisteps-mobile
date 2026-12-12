@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../library/library_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../home/dashboard_provider.dart';
@@ -1028,7 +1029,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             const SizedBox(height:12),
                             _optionalMetric(by10Controller,'Rounds by 10 AM','Include rounds before 6 AM','rounds'),
                           ]),
-                          libraryMinutes.when(data:(minutes)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_rounded,color:primary),title:Text('Library reading: $minutes min'),subtitle:Text('Combined: ${(_optionalNumber(readingMinutesController)??0)+minutes} min. Do not enter library minutes twice.')),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Library reading could not be loaded.')),
+                          libraryMinutes.when(data:(minutes)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_rounded,color:primary),title:Text('Library reading: $minutes min'),subtitle:Text('Combined: ${(_optionalNumber(readingMinutesController)??0)+minutes} min. Do not enter library minutes twice.'),trailing:const Icon(Icons.chevron_right),onTap:isSubmitting?null:() async {await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LibraryScreen()));if(mounted)ref.invalidate(libraryMinutesProvider(selectedDay));}),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Library reading could not be loaded.')),
                           const SizedBox(height:12),
                           TextFormField(
                             controller: serviceMinutesController,
