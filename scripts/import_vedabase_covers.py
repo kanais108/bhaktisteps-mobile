@@ -102,6 +102,7 @@ def image_bytes(context, url):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--overrides",type=pathlib.Path,help="Optional JSON object mapping catalogue keys to manually verified official cover URLs")
+    parser.add_argument("--browser-channel", choices=["chrome", "msedge", "chromium"], default="chromium", help="Reuse installed Chrome or Edge to avoid downloading a browser")
     args=parser.parse_args()
     override=json.loads(args.overrides.read_text()) if args.overrides else {}
     if not isinstance(override,dict) or any(k not in KEYS or not isinstance(v,str) or not official(v) for k,v in override.items()):
@@ -113,7 +114,7 @@ def main():
     missing=[]
     seen={}
     with sync_playwright() as playwright:
-        browser=playwright.chromium.launch(headless=True)
+        browser=playwright.chromium.launch(headless=True, **({"channel": args.browser_channel} if args.browser_channel != "chromium" else {}))
         context=browser.new_context(user_agent="Mozilla/5.0 BhaktiStepsLocalCoverImporter/1.0")
         page=context.new_page()
         page.goto(INDEX,wait_until="domcontentloaded",timeout=45000)
