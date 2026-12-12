@@ -134,14 +134,55 @@ Future<void> _open(Uri uri,BuildContext context) async {
 class VedabaseReader extends StatefulWidget {
  final String root,initial,title;
  final Future<void> Function(String url,String position) save;
- const VedabaseReader({super.key,required this.root,required this.initial,required this.title,required this.save});
+ final Future<void> Function(String day,String tick) saveTick;
+ const VedabaseReader({super.key,required this.root,required this.initial,required this.title,required this.save,required this.saveTick});
  @override State<VedabaseReader> createState()=>_VedabaseReaderState();
 }
-class _VedabaseReaderState extends State<VedabaseReader> {
+class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObserver {
  late final WebViewController controller;
  String? pending, saved;
  bool loading=true, failed=false, saving=false;
- Timer? debounce, urlPoll;
+ Timer? debounce, urlPoll, readingTimer;
+ bool foreground=true, manuallyPaused=false, syncingTime=false, timeError=false;
+ int elapsedSeconds=0, consecutiveSeconds=0;
+ DateTime? lastSample;
+ final Map<String,String> unsynced={};
+ String get timerLabel => '${(elapsedSeconds~/60).toString().padLeft(2,'0')}:${(elapsedSeconds%60).toString().padLeft(2,'0')}';
+ bool get counting=>foreground&&!manuallyPaused&&!loading&&!pageError&&!exiting&&pending!=null;
+ @override void didChangeAppLifecycleState(AppLifecycleState state){
+  if(!mounted)return;
+  setState((){foreground=state==AppLifecycleState.resumed;consecutiveSeconds=0;lastSample=null;});
+  if(!foreground)unawaited(syncTime());
+ }
+ void countReading(){
+  if(!mounted)return;
+  final now=DateTime.now(), previous=lastSample;
+  lastSample=now;
+  if(!counting||previous==null||now.difference(previous).inMilliseconds>1800||now.isBefore(previous)){
+   consecutiveSeconds=0;return;
+  }
+  setState((){
+   elapsedSeconds++;consecutiveSeconds++;
+   if(consecutiveSeconds>=60){
+    final utc=now.toUtc();
+    final tick=DateTime.utc(utc.year,utc.month,utc.day,utc.hour,utc.minute).toIso8601String();
+    unsynced[tick]=libraryDay(now);consecutiveSeconds=0;
+   }
+  });
+  if(unsynced.isNotEmpty&&!syncingTime&&(elapsedSeconds%15==0||consecutiveSeconds==0))unawaited(syncTime());
+ }
+ Future<void> syncTime() async{
+  if(syncingTime||unsynced.isEmpty)return;
+  syncingTime=true;
+  try{
+   for(final entry in unsynced.entries.toList()){
+    await widget.saveTick(entry.value,entry.key);
+    unsynced.remove(entry.key);
+   }
+   if(mounted)setState(()=>timeError=false);
+  }catch(_){if(mounted)setState(()=>timeError=true);}
+  finally{syncingTime=false;}
+ }
  bool pageError=false, exiting=false;
  void observe(String? link){
   if(!mounted||link==null||!allowed(link))return;
@@ -155,6 +196,9 @@ class _VedabaseReaderState extends State<VedabaseReader> {
  Future<void> exitReader() async {
   if(exiting)return;
   exiting=true;
+  await syncTime();
+  while(syncingTime&&mounted){await Future<void>.delayed(const Duration(milliseconds:100));}
+  if(unsynced.isNotEmpty){if(mounted)setState(()=>timeError=true);exiting=false;return;}
   await captureUrl(); debounce?.cancel();
   while(saving&&mounted){await Future<void>.delayed(const Duration(milliseconds:100));}
   await persist();
@@ -188,6 +232,9 @@ class _VedabaseReaderState extends State<VedabaseReader> {
  }
  @override void initState(){
   super.initState();
+  WidgetsBinding.instance.addObserver(this);
+  foreground=WidgetsBinding.instance.lifecycleState==null||WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed;
+  readingTimer=Timer.periodic(const Duration(seconds:1),(_)=>countReading());
   controller=WebViewController()
    ..setBackgroundColor(Colors.white)
    ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -202,7 +249,7 @@ class _VedabaseReaderState extends State<VedabaseReader> {
    ..loadRequest(Uri.parse(allowed(widget.initial)?widget.initial:widget.root));
   urlPoll=Timer.periodic(const Duration(seconds:2),(_)=>unawaited(captureUrl()));
  }
- @override void dispose(){debounce?.cancel();urlPoll?.cancel();super.dispose();}
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);readingTimer?.cancel();debounce?.cancel();urlPoll?.cancel();super.dispose();}
  @override Widget build(BuildContext context)=>PopScope(
   canPop:false,
   onPopInvokedWithResult:(didPop,_) {if(!didPop)unawaited(exitReader());},
@@ -212,6 +259,8 @@ class _VedabaseReaderState extends State<VedabaseReader> {
    IconButton(tooltip:'Previous web page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.history)),
    IconButton(tooltip:'Reload',onPressed:()=>controller.reload(),icon:const Icon(Icons.refresh)),
   ]),body:SafeArea(child:Column(children:[
+   Material(color:const Color(0xFFEFF6FF),child:ListTile(dense:true,leading:const Icon(Icons.timer_outlined,color:_blue),title:Text(timerLabel,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),subtitle:Text(counting?'Reading timer active':'Reading timer paused'),trailing:IconButton(tooltip:manuallyPaused?'Resume timer':'Pause timer',onPressed:()=>setState((){manuallyPaused=!manuallyPaused;consecutiveSeconds=0;lastSample=null;}),icon:Icon(manuallyPaused?Icons.play_arrow:Icons.pause)))),
+   if(timeError)Wrap(children:[TextButton(onPressed:syncTime,child:const Text('Retry reading-time sync')),TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Exit without unsaved time'))]),
    if(loading)const LinearProgressIndicator(color:_blue),
    if(pageError)TextButton(onPressed:()=>controller.reload(),child:const Text('Page could not load — retry')),
    Expanded(child:WebViewWidget(controller:controller)),
@@ -238,7 +287,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   position=TextEditingController(text:p['position']?.toString()??'');
   units=TextEditingController(text:p['completedUnits']?.toString()??'');
   bookmark=TextEditingController(text:p['bookmarkUrl']?.toString()??'');
-  minutes=TextEditingController(text:_int(book['minutesToday']).toString());
+  minutes=TextEditingController(text:_int(book['physicalMinutesToday']??book['minutesToday']).toString());
  }
  @override void dispose(){for(final c in [position,units,bookmark,minutes]){c.dispose();}super.dispose();}
  void _notify(String message){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));}
@@ -252,7 +301,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
    final response=await ref.read(apiServiceProvider).dio.get('/library',queryParameters:{'day':next});
    if(!mounted)return;
    final item=_rows(response.data).firstWhere((b)=>b['key']==bookKey,orElse:()=>{});
-   setState((){day=next;minutes.text=_int(item['minutesToday']).toString();});
+   setState((){day=next;minutes.text=_int(item['physicalMinutesToday']??item['minutesToday']).toString();});
   }catch(e){_notify(_error(e));}finally{if(mounted)setState(()=>loadingDate=false);}
  }
  Future<void> _save() async{
@@ -264,7 +313,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   setState(()=>busy=true);
   try{
    final api=ref.read(apiServiceProvider).dio;
-   await api.put('/library/$bookKey/entry',data:{'status':status,'position':position.text.trim(),'completedUnits':count,'bookmarkUrl':bookmark.text.trim(),'entryDate':day,'minutes':time});
+   await api.put('/library/$bookKey/entry',data:{'status':status,'position':position.text.trim(),'completedUnits':count,'bookmarkUrl':bookmark.text.trim(),'entryDate':day,'minutes':time,'physicalOnly':true});
    ref.invalidate(libraryProvider(day));ref.invalidate(libraryProvider(libraryDay(DateTime.now())));
    ref.invalidate(libraryMinutesProvider(day));ref.invalidate(sadhanaEntryForDateProvider(day));
    ref.invalidate(sadhanaTodayEntryProvider);ref.invalidate(sadhanaHistoryProvider);ref.invalidate(dashboardProvider);
@@ -282,7 +331,10 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   final api=ref.read(apiServiceProvider).dio;
   final root=url;
   final initial=_validLink(bookmark.text.trim())&&bookmark.text.trim().isNotEmpty?bookmark.text.trim():root;
-  await Navigator.push(context,MaterialPageRoute(builder:(_)=>VedabaseReader(root:root,initial:initial,title:book['title'].toString(),save:(link,label) async{
+  await Navigator.push(context,MaterialPageRoute(builder:(_)=>VedabaseReader(root:root,initial:initial,title:book['title'].toString(),saveTick:(tickDay,tick) async{
+   await api.put('/library/$bookKey/tick',data:{'entryDate':tickDay,'tickAt':tick});
+   if(mounted){ref.invalidate(libraryProvider(tickDay));ref.invalidate(libraryMinutesProvider(tickDay));ref.invalidate(sadhanaEntryForDateProvider(tickDay));ref.invalidate(sadhanaTodayEntryProvider);ref.invalidate(sadhanaHistoryProvider);ref.invalidate(dashboardProvider);}
+  },save:(link,label) async{
    final next=status=='COMPLETED'?'COMPLETED':'READING';
    debugPrint('Library bookmark saving: $bookKey');
    await api.put('/library/$bookKey/progress',data:{'status':next,'position':label,'completedUnits':int.tryParse(units.text.trim()),'bookmarkUrl':link});
@@ -314,10 +366,10 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
    TextField(controller:units,enabled:!busy,onChanged:(_)=>setState((){}),inputFormatters:[FilteringTextInputFormatter.digitsOnly],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:'Completed ${book['unitLabel']}',helperText:total>0?'Out of $total':'Optional',border:const OutlineInputBorder())),
    const SizedBox(height:12),if(total>0)TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:400),builder:(_,value,__)=>LinearProgressIndicator(value:value)),
    const SizedBox(height:18),if(manual) TextField(controller:bookmark,enabled:!busy,maxLength:500,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'Saved reading link (optional)',hintText:'Paste a Vedabase chapter or verse link',border:OutlineInputBorder())),
-   const SizedBox(height:16),const Text('Log reading time',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+   const SizedBox(height:16),ref.watch(libraryProvider(day)).when(data:(books){final item=books.firstWhere((b)=>b['key']==bookKey,orElse:()=>book);return ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.timer_outlined,color:_blue),title:Text('Automatic reading: ${_int(item['automaticMinutesToday'])} min'),subtitle:Text('Total recorded: ${_int(item['minutesToday'])} min'));},loading:()=>const SizedBox.shrink(),error:(_,__)=>const SizedBox.shrink()),const Text('Log reading time',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
    ListTile(contentPadding:EdgeInsets.zero,title:Text(day),trailing:const Icon(Icons.calendar_month),onTap:busy||loadingDate?null:_chooseDay),
    if(loadingDate)const LinearProgressIndicator(),
-   TextField(controller:minutes,enabled:!busy&&!loadingDate,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'Total minutes for this book on this date',helperText:'Includes physical books. Save replaces the daily total.',border:OutlineInputBorder())),
+   TextField(controller:minutes,enabled:!busy&&!loadingDate,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'Physical book reading (minutes)',helperText:'Automatic reading is added separately.',border:OutlineInputBorder())),
    const SizedBox(height:12),const Text('Reading minutes are included in the combined Sadhana reading total. Do not enter the same minutes manually again.',style:TextStyle(color:_ink)),
    const SizedBox(height:16),FilledButton.icon(onPressed:busy||loadingDate?null:_save,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_rounded),label:Text(busy?'Saving…':'Save reading progress')),
   ]));
