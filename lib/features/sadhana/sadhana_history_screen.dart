@@ -68,7 +68,7 @@ class SadhanaHistoryScreen extends ConsumerWidget {
   int _totalReading(List<Map<String, dynamic>> items) {
     return items.fold<int>(
       0,
-      (sum, item) => sum + _asInt(item['readingMinutes']),
+      (sum, item) => sum + _asInt(item['totalReadingMinutes'] ?? item['readingMinutes']),
     );
   }
 
@@ -165,7 +165,7 @@ class SadhanaHistoryScreen extends ConsumerWidget {
 
                 final entryDate = (item['entryDate'] ?? '').toString();
                 final japaRounds = _asInt(item['japaRounds']);
-                final readingMinutes = _asInt(item['readingMinutes']);
+                final readingMinutes = _asInt(item['totalReadingMinutes'] ?? item['readingMinutes']);
                 final serviceMinutes = _asInt(item['serviceMinutes']);
                 final mangalaArati = _asBool(item['mangalaArati']);
                 final tulasiPuja = _asBool(item['tulasiPuja']);

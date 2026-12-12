@@ -14,7 +14,7 @@ class ApiService {
   ApiService({this.onUnauthorized}) {
     dio = Dio(
       BaseOptions(
-        baseUrl: 'https://bhaktistepsbackend-production.up.railway.app',
+        baseUrl: const String.fromEnvironment('API_BASE_URL', defaultValue: 'http://127.0.0.1:3000'),
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         sendTimeout: const Duration(seconds: 30),

@@ -701,7 +701,7 @@ class _SadhanaEntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final entryDate = entry['entryDate']?.toString() ?? '';
     final japaRounds = (entry['japaRounds'] as num?)?.toInt() ?? 0;
-    final readingMinutes = (entry['readingMinutes'] as num?)?.toInt() ?? 0;
+    final readingMinutes = ((entry['totalReadingMinutes'] ?? entry['readingMinutes']) as num?)?.toInt() ?? 0;
     final serviceMinutes = (entry['serviceMinutes'] as num?)?.toInt() ?? 0;
     final sleptAt = entry['sleptAt']?.toString();
     final wokeUpAt = entry['wokeUpAt']?.toString();
@@ -733,6 +733,11 @@ class _SadhanaEntryTile extends StatelessWidget {
             runSpacing: 8,
             children: [
               _Pill(label: 'Japa', value: '$japaRounds rounds'),
+              if(entry['japaBefore6']!=null) _Pill(label:'Before 6 AM',value:entry['japaBefore6'].toString()),
+              if(entry['japaBy10']!=null) _Pill(label:'By 10 AM',value:entry['japaBy10'].toString()),
+              if(entry['hearingPrabhupadaMinutes']!=null) _Pill(label:'Prabhupada',value:'${entry['hearingPrabhupadaMinutes']} min'),
+              if(entry['hearingGuruMinutes']!=null) _Pill(label:'Guru',value:'${entry['hearingGuruMinutes']} min'),
+              if(entry['hearingOtherMinutes']!=null) _Pill(label:'Other hearing',value:'${entry['hearingOtherMinutes']} min'),
               _Pill(label: 'Reading', value: '$readingMinutes min'),
               _Pill(label: 'Service', value: '$serviceMinutes min'),
               _BoolPill(

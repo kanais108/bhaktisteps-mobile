@@ -31,3 +31,19 @@ final sadhanaTodayProvider = FutureProvider<bool>((ref) async {
   final entry = await ref.watch(sadhanaTodayEntryProvider.future);
   return entry != null;
 });
+
+final sadhanaEntryForDateProvider = FutureProvider.autoDispose.family<Map<String, dynamic>?, String>((ref, day) async {
+  final user=ref.watch(selectedUserProvider);
+  if(user==null)return null;
+  return ref.read(sadhanaTodayServiceProvider).getTodaySadhanaEntry(user.id,entryDate:day);
+});
+final libraryMinutesProvider = FutureProvider.autoDispose.family<int, String>((ref, day) async {
+  if(ref.watch(selectedUserProvider)==null)return 0;
+  final response=await ref.read(apiServiceProvider).dio.get('/sadhana/library-minutes',queryParameters:{'day':day});
+  return (response.data['minutes'] as num?)?.toInt()??0;
+});
+final devotionalGoalsProvider = FutureProvider.autoDispose.family<Map<String,dynamic>,String>((ref,day) async {
+  if(ref.watch(selectedUserProvider)==null)return {};
+  final response=await ref.read(apiServiceProvider).dio.get('/sadhana/goals',queryParameters:{'day':day});
+  return Map<String,dynamic>.from(response.data as Map);
+});
