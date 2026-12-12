@@ -20,6 +20,12 @@ const _colors=[Color(0xFF315C99),Color(0xFF805A9D),Color(0xFFB36C30),Color(0xFF3
 Map<String,dynamic> _map(dynamic value)=>value is Map?Map<String,dynamic>.from(value):{};
 List<Map<String,dynamic>> _rows(dynamic value)=>value is List?value.map(_map).toList():[];
 int _int(dynamic value)=>(value as num?)?.toInt()??0;
+String _searchKey(String value) {
+ var result=value.toLowerCase();
+ const groups={'a':'āáàâä','i':'īíìîï','u':'ūúùûü','r':'ṛṝ','l':'ḷḹ','s':'śṣ','n':'ñṅṇ','m':'ṁṃ','t':'ṭ','d':'ḍ','h':'ḥ','e':'éèê','o':'óòô'};
+ for(final entry in groups.entries){for(final char in entry.value.split('')){result=result.replaceAll(char,entry.key);}}
+ return result.replaceAll(RegExp(r'[\u0300-\u036f]'),'').replaceAll(RegExp(r'[^a-z0-9]+'),'');
+}
 String _status(String? value)=>switch(value){'READING'=>'Reading','COMPLETED'=>'Completed',_=>'Not started'};
 String _error(Object e)=>'Unable to complete request. Check the connection and try again.';
 
@@ -45,7 +51,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
    if(isLeader) IconButton(tooltip:'Reading reports',icon:const Icon(Icons.insights_rounded),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReadingReportScreen()))),
    IconButton(tooltip:'Refresh',icon:const Icon(Icons.refresh),onPressed:()=>ref.invalidate(libraryProvider(day))),
   ]),body:result.when(
-   loading:()=>const Center(child:CircularProgressIndicator()),
+   loading:()=>const Center(child:Column(mainAxisSize:MainAxisSize.min,children:[CircularProgressIndicator(color:_blue),SizedBox(height:16),Text('Loading your library…')])),
    error:(e,_)=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(_error(e),textAlign:TextAlign.center),TextButton(onPressed:()=>ref.invalidate(libraryProvider(day)),child:const Text('Retry'))]))),
    data:(books){
     final started=books.where((b)=>_map(b['progress'])['status']=='READING').toList();
@@ -54,7 +60,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
     final minutes=books.fold<int>(0,(n,b)=>n+_int(b['minutesToday']));
     final visible=books.where((b){
      final state=_status(_map(b['progress'])['status']?.toString());
-     return (filter=='All'||state==filter)&&(b['title'].toString().toLowerCase().contains(query.toLowerCase()));
+     return (filter=='All'||state==filter)&&(_searchKey(b['title'].toString()).contains(_searchKey(query)));
     }).toList();
     return RefreshIndicator(onRefresh:() async{ref.invalidate(libraryProvider(day));await ref.read(libraryProvider(day).future);},child:ListView(padding:const EdgeInsets.all(16),children:[
      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[_ink,_blue],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -95,7 +101,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
  }
  Future<void> _detail(Map<String,dynamic> book) async {
   await Navigator.push(context,MaterialPageRoute(builder:(_)=>BookDetailScreen(book:book)));
-  if(mounted)ref.invalidate(libraryProvider(day));
+  // Progress saves already invalidate the catalogue; avoid redundant reload on return.
  }
 }
 
@@ -135,7 +141,28 @@ class _VedabaseReaderState extends State<VedabaseReader> {
  late final WebViewController controller;
  String? pending, saved;
  bool loading=true, failed=false, saving=false;
- Timer? debounce;
+ Timer? debounce, urlPoll;
+ bool pageError=false, exiting=false;
+ void observe(String? link){
+  if(!mounted||link==null||!allowed(link))return;
+  final clean=Uri.parse(link).removeFragment().toString();
+  if(clean==pending)return;
+  pending=clean;
+  debounce?.cancel();
+  debounce=Timer(const Duration(milliseconds:350),()=>unawaited(persist()));
+ }
+ Future<void> captureUrl() async {try{observe(await controller.currentUrl());}catch(_) {}}
+ Future<void> exitReader() async {
+  if(exiting)return;
+  exiting=true;
+  await captureUrl(); debounce?.cancel();
+  while(saving&&mounted){await Future<void>.delayed(const Duration(milliseconds:100));}
+  await persist();
+  if(!mounted)return;
+  if(pending==saved||pending==null){Navigator.pop(context);}
+  else {setState(()=>failed=true);}
+  exiting=false;
+ }
  bool allowed(String value){
   final u=Uri.tryParse(value),r=Uri.parse(widget.root);
   return u!=null&&u.scheme=='https'&&u.host==r.host&&u.port==443&&u.userInfo.isEmpty&&(u.path==r.path.substring(0,r.path.length-1)||u.path.startsWith(r.path));
@@ -157,36 +184,39 @@ class _VedabaseReaderState extends State<VedabaseReader> {
   try { await widget.save(url,position(url)); saved=url; if(mounted)setState(()=>failed=false); }
   catch(_) {if(mounted)setState(()=>failed=true);}
   finally {if(mounted)setState(()=>saving=false);}
-  if(pending!=url&&mounted)unawaited(persist());
+  if(pending!=url&&mounted&&!exiting)unawaited(persist());
  }
  @override void initState(){
   super.initState();
   controller=WebViewController()
+   ..setBackgroundColor(Colors.white)
    ..setJavaScriptMode(JavaScriptMode.unrestricted)
    ..setNavigationDelegate(NavigationDelegate(
     onNavigationRequest:(r)=>r.isMainFrame&&!allowed(r.url)?NavigationDecision.prevent:NavigationDecision.navigate,
-    onPageStarted:(_){if(mounted)setState(()=>loading=true);},
-    onPageFinished:(url){if(!mounted)return;setState(()=>loading=false);if(allowed(url)){pending=url;debounce?.cancel();debounce=Timer(const Duration(milliseconds:500),()=>unawaited(persist()));}},
+    onPageStarted:(_){if(mounted)setState((){loading=true;pageError=false;});},
+    onUrlChange:(change)=>observe(change.url),
+    onProgress:(progress){if(progress>=95&&mounted){setState(()=>loading=false);unawaited(captureUrl());}},
+    onWebResourceError:(error){if(error.isForMainFrame==true&&mounted)setState((){loading=false;pageError=true;});},
+    onPageFinished:(url){if(!mounted)return;setState(()=>loading=false);observe(url);unawaited(captureUrl());},
    ))
    ..loadRequest(Uri.parse(allowed(widget.initial)?widget.initial:widget.root));
+  urlPoll=Timer.periodic(const Duration(seconds:2),(_)=>unawaited(captureUrl()));
  }
- @override void dispose(){debounce?.cancel();super.dispose();}
+ @override void dispose(){debounce?.cancel();urlPoll?.cancel();super.dispose();}
  @override Widget build(BuildContext context)=>PopScope(
-  canPop:!saving&&(pending==null||pending==saved),
-  onPopInvokedWithResult:(didPop,_) async {
-   if(didPop||saving)return;
-   await persist();
-   if(!mounted)return;
-   if(pending==saved){setState((){});WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)Navigator.pop(context);});}
-  },
-  child:Scaffold(appBar:AppBar(title:Text(widget.title,maxLines:1,overflow:TextOverflow.ellipsis),actions:[
-   IconButton(tooltip:'Previous page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.arrow_back_ios_new)),
+  canPop:false,
+  onPopInvokedWithResult:(didPop,_) {if(!didPop)unawaited(exitReader());},
+  child:Scaffold(backgroundColor:Colors.white,appBar:AppBar(
+   leading:IconButton(tooltip:'Close reader',icon:const Icon(Icons.close),onPressed:exitReader),
+   title:Text(widget.title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w700)),actions:[
+   IconButton(tooltip:'Previous web page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.history)),
    IconButton(tooltip:'Reload',onPressed:()=>controller.reload(),icon:const Icon(Icons.refresh)),
   ]),body:SafeArea(child:Column(children:[
-   if(loading)const LinearProgressIndicator(),
+   if(loading)const LinearProgressIndicator(color:_blue),
+   if(pageError)TextButton(onPressed:()=>controller.reload(),child:const Text('Page could not load — retry')),
    Expanded(child:WebViewWidget(controller:controller)),
-   if(failed)Row(mainAxisAlignment:MainAxisAlignment.center,children:[TextButton(onPressed:persist,child:const Text('Retry bookmark')),TextButton(onPressed:(){setState(()=>pending=saved);WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)Navigator.pop(context);});},child:const Text('Exit without saving'))]),
-   Padding(padding:const EdgeInsets.all(8),child:Text(saving?'Saving bookmark…':saved==null?'Vedabase · official website':'Bookmark saved automatically',style:const TextStyle(fontSize:12))),
+   if(failed)Wrap(children:[TextButton(onPressed:persist,child:const Text('Retry bookmark')),TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Exit without saving'))]),
+   Padding(padding:const EdgeInsets.all(8),child:Text(saving?'Saving bookmark…':failed?'Bookmark not saved':saved==null?'Vedabase · loading reading location':'Saved: ${position(saved!)}',style:const TextStyle(fontSize:12))),
   ]))));
 }
 
@@ -254,6 +284,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   final initial=_validLink(bookmark.text.trim())&&bookmark.text.trim().isNotEmpty?bookmark.text.trim():root;
   await Navigator.push(context,MaterialPageRoute(builder:(_)=>VedabaseReader(root:root,initial:initial,title:book['title'].toString(),save:(link,label) async{
    final next=status=='COMPLETED'?'COMPLETED':'READING';
+   debugPrint('Library bookmark saving: $bookKey');
    await api.put('/library/$bookKey/progress',data:{'status':next,'position':label,'completedUnits':int.tryParse(units.text.trim()),'bookmarkUrl':link});
    if(mounted){setState((){status=next;position.text=label;bookmark.text=link;});ref.invalidate(libraryProvider(libraryDay(DateTime.now())));}
   })));
