@@ -185,7 +185,7 @@ class _VedabaseReaderState extends State<VedabaseReader> {
   ]),body:SafeArea(child:Column(children:[
    if(loading)const LinearProgressIndicator(),
    Expanded(child:WebViewWidget(controller:controller)),
-   if(failed)TextButton(onPressed:persist,child:const Text('Bookmark not saved — retry')),
+   if(failed)Row(mainAxisAlignment:MainAxisAlignment.center,children:[TextButton(onPressed:persist,child:const Text('Retry bookmark')),TextButton(onPressed:(){setState(()=>pending=saved);WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)Navigator.pop(context);});},child:const Text('Exit without saving'))]),
    Padding(padding:const EdgeInsets.all(8),child:Text(saving?'Saving bookmark…':saved==null?'Vedabase · official website':'Bookmark saved automatically',style:const TextStyle(fontSize:12))),
   ]))));
 }
@@ -198,7 +198,7 @@ class BookDetailScreen extends ConsumerStatefulWidget{
 class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
  late String status,day;
  late TextEditingController position,units,bookmark,minutes;
- bool busy=false,loadingDate=false;
+ bool busy=false,loadingDate=false,manual=false;
  Map<String,dynamic> get book=>widget.book;
  String get bookKey=>book['key'].toString();
  String get url=>book['url'].toString();
@@ -274,15 +274,16 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   final progress=status=='COMPLETED'?1.0:status=='NOT_STARTED'||total==0?0.0:(count/total).clamp(0.0,1.0).toDouble();
   return Scaffold(backgroundColor:_paper,appBar:AppBar(title:const Text('Book details'),actions:[IconButton(tooltip:'Reading history',onPressed:busy?null:_history,icon:const Icon(Icons.history_rounded))]),body:ListView(padding:const EdgeInsets.all(16),children:[
    Row(children:[_cover(book,_colors[0],large:true),const SizedBox(width:18),Expanded(child:Text(book['title'].toString(),style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:_ink)))]),
-   const SizedBox(height:18),FilledButton.icon(onPressed:busy?null:_read,icon:const Icon(Icons.menu_book_rounded),label:const Text('Read / continue reading')),
+   const SizedBox(height:18),FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:_blue,foregroundColor:Colors.white),onPressed:busy?null:_read,icon:const Icon(Icons.menu_book_rounded),label:const Text('Read / continue reading')),
    const Text('Read on the official Vedabase website. Your last visited page is saved automatically.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:Colors.black54)),
    const SizedBox(height:20),const Text('Reading status',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18)),
    Wrap(spacing:8,children:['NOT_STARTED','READING','COMPLETED'].map((v)=>ChoiceChip(label:Text(_status(v)),selected:status==v,onSelected:busy?null:(_)=>setState((){status=v;if(v=='COMPLETED'&&total>0)units.text='$total';if(v=='NOT_STARTED')units.text='0';}))).toList()),
-   const SizedBox(height:12),TextField(controller:position,enabled:!busy,maxLength:200,decoration:const InputDecoration(labelText:'Current chapter / verse',hintText:'e.g. Chapter 4, verse 8',border:OutlineInputBorder())),
+   const SizedBox(height:12),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.bookmark_outline,color:_blue),title:const Text('Last reading location'),subtitle:Text(position.text.isEmpty?'Not yet recorded':position.text),trailing:IconButton(tooltip:'Edit manually',onPressed:()=>setState(()=>manual=!manual),icon:Icon(manual?Icons.expand_less:Icons.edit_outlined))),
+   if(manual) TextField(controller:position,enabled:!busy,maxLength:200,decoration:const InputDecoration(labelText:'Current chapter / verse',hintText:'e.g. Chapter 4, verse 8',border:OutlineInputBorder())),
    TextField(controller:units,enabled:!busy,onChanged:(_)=>setState((){}),inputFormatters:[FilteringTextInputFormatter.digitsOnly],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:'Completed ${book['unitLabel']}',helperText:total>0?'Out of $total':'Optional',border:const OutlineInputBorder())),
    const SizedBox(height:12),if(total>0)TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:400),builder:(_,value,__)=>LinearProgressIndicator(value:value)),
-   const SizedBox(height:18),TextField(controller:bookmark,enabled:!busy,maxLength:500,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'Saved reading link (optional)',hintText:'Paste a Vedabase chapter or verse link',border:OutlineInputBorder())),
-   const SizedBox(height:16),const Text('Record reading time',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+   const SizedBox(height:18),if(manual) TextField(controller:bookmark,enabled:!busy,maxLength:500,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'Saved reading link (optional)',hintText:'Paste a Vedabase chapter or verse link',border:OutlineInputBorder())),
+   const SizedBox(height:16),const Text('Log reading time',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
    ListTile(contentPadding:EdgeInsets.zero,title:Text(day),trailing:const Icon(Icons.calendar_month),onTap:busy||loadingDate?null:_chooseDay),
    if(loadingDate)const LinearProgressIndicator(),
    TextField(controller:minutes,enabled:!busy&&!loadingDate,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'Total minutes for this book on this date',helperText:'Includes physical books. Save replaces the daily total.',border:OutlineInputBorder())),
