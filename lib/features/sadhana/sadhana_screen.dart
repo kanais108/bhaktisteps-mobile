@@ -567,10 +567,15 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: ExpansionTile(
+        key: PageStorageKey('sadhana-$title'),
+        initiallyExpanded: title == 'Daily Entry',
+        maintainState: true,
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(top: 18, bottom: 8),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Row(
             children: [
               Container(
                 width: 44,
@@ -608,9 +613,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          ...children,
-        ],
+        children: children,
       ),
     );
   }
