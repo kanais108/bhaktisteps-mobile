@@ -732,11 +732,13 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       backgroundColor: background,
       appBar: AppBar(
         title: const Text('My Sadhana'),
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,
         foregroundColor: textDark,
         elevation: 0,
         centerTitle: true,
         actions: [
+          if(selectedUser!=null) IconButton(tooltip:'Save Sadhana',onPressed:isSubmitting||todayEntryAsync.isLoading||todayEntryAsync.hasError||hydratedEntryId==null?null:submitForm,icon:const Icon(Icons.save_outlined)),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _refreshData,
@@ -1008,14 +1010,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                 controller: japaRoundsController,
                                 label: 'Japa',
                                 suffix: 'rounds',
-                                helperText: 'Total rounds chanted',
+                                helperText: 'Total rounds',
                               ),
                               const SizedBox(width: 12),
                               _metricField(
                                 controller: readingMinutesController,
                                 label: 'Reading',
                                 suffix: 'min',
-                                helperText: 'Manual minutes only',
+                                helperText: 'Outside library',
                               ),
                             ],
                           ),
@@ -1024,7 +1026,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           const SizedBox(height:12),
                           _optionalMetric(targetController,'Daily chanting target','Choose your own target','rounds'),
                           const SizedBox(height:12),
-                          ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Morning chanting (optional)',style:TextStyle(fontWeight:FontWeight.w700)),children:[
+                          ExpansionTile(childrenPadding:const EdgeInsets.fromLTRB(2,12,2,12),tilePadding:EdgeInsets.zero,title:const Text('Morning chanting (optional)',style:TextStyle(fontWeight:FontWeight.w700)),children:[
                             _optionalMetric(before6Controller,'Rounds before 6 AM','Early morning rounds','rounds'),
                             const SizedBox(height:12),
                             _optionalMetric(by10Controller,'Rounds by 10 AM','Include rounds before 6 AM','rounds'),
