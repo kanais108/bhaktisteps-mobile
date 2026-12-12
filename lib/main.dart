@@ -8,6 +8,7 @@ import 'features/users/user_selector_screen.dart';
 import 'features/users/user_session_provider.dart';
 import 'navigation/app_router.dart';
 import 'core/constants/app_colors.dart';
+import 'core/widgets/devotional_intro.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
@@ -120,7 +121,7 @@ class MyApp extends ConsumerWidget {
           ),
         ),
       ),
-      home: user == null ? const UserSelectorScreen() : MainScreen(user: user),
+      home: DevotionalIntro(child: user == null ? const UserSelectorScreen() : MainScreen(key: ValueKey(user.id), user: user)),
     );
   }
 }

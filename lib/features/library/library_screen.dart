@@ -57,7 +57,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
     return RefreshIndicator(onRefresh:() async{ref.invalidate(libraryProvider(day));await ref.read(libraryProvider(day).future);},child:ListView(padding:const EdgeInsets.all(16),children:[
      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[_ink,_blue],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Text('Read • Reflect • Grow',style:TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.w800)),
-      const SizedBox(height:8),const Text('Explore Srila Prabhupada’s books on Vedabase, or track your physical book reading.',style:TextStyle(color:Colors.white70)),
+      const SizedBox(height:8),const Text('Explore Srila Prabhupada’s books and other devotional works on Vedabase, or track your physical book reading.',style:TextStyle(color:Colors.white70)),
       const SizedBox(height:20),Row(children:[_stat('Reading','${started.length}'),_stat('Completed','$completed'),_stat('Today','$minutes min')]),
      ])),
      if(started.isNotEmpty)...[
@@ -154,8 +154,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
   setState(()=>busy=true);
   try{
    final api=ref.read(apiServiceProvider).dio;
-   await api.put('/library/$bookKey/progress',data:{'status':status,'position':position.text.trim(),'completedUnits':count,'bookmarkUrl':bookmark.text.trim()});
-   await api.put('/library/$bookKey/reading',data:{'entryDate':day,'minutes':time});
+   await api.put('/library/$bookKey/entry',data:{'status':status,'position':position.text.trim(),'completedUnits':count,'bookmarkUrl':bookmark.text.trim(),'entryDate':day,'minutes':time});
    ref.invalidate(libraryProvider(day));ref.invalidate(libraryProvider(libraryDay(DateTime.now())));
    ref.invalidate(libraryMinutesProvider(day));ref.invalidate(sadhanaEntryForDateProvider(day));
    ref.invalidate(sadhanaTodayEntryProvider);ref.invalidate(sadhanaHistoryProvider);ref.invalidate(dashboardProvider);
@@ -166,7 +165,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
       const SizedBox(height:16),const Text('Book completed',style:TextStyle(fontWeight:FontWeight.w800,fontSize:22)),const Text('Every page is a step in devotional study.',textAlign:TextAlign.center)
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Hare Krishna'))]));
    }
-  }catch(e){_notify('Unable to save all changes. Please retry. Saving again replaces the daily total.');}finally{if(mounted)setState(()=>busy=false);}
+  }catch(e){_notify('Unable to save reading progress. Please retry. Saving again replaces the daily total.');}finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> _history() async{
   try{
@@ -223,9 +222,9 @@ class _ReadingReportScreenState extends ConsumerState<ReadingReportScreen>{
    return ListView(padding:const EdgeInsets.all(16),children:[
     Text('${rows.fold<int>(0,(n,r)=>n+_int(r['minutes']))} minutes recorded',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
     const Text('Reading totals (selected period)'),if(rows.isEmpty)const ListTile(title:Text('No reading recorded')),
-    ...rows.map((r)=>ListTile(title:Text(r['fullName'].toString()),subtitle:Text(r['bookKey'].toString()),trailing:Text('${r['minutes']} min'))),
+    ...rows.map((r)=>ListTile(title:Text(r['fullName'].toString()),subtitle:Text((r['bookTitle']??r['bookKey']).toString()),trailing:Text('${r['minutes']} min'))),
     const Divider(),const Text('Current book progress (all time)',style:TextStyle(fontWeight:FontWeight.w800)),if(progress.isEmpty)const ListTile(title:Text('No saved progress')),
-    ...progress.map((p)=>ListTile(title:Text(_map(p['user'])['fullName']?.toString()??''),subtitle:Text('${p['bookKey']} · ${p['position']??""}'),trailing:Text(_status(p['status']?.toString()))))
+    ...progress.map((p)=>ListTile(title:Text(_map(p['user'])['fullName']?.toString()??''),subtitle:Text('${p['bookTitle']??p['bookKey']} · ${p['position']??""}'),trailing:Text(_status(p['status']?.toString()))))
    ]);
   }))
  ]));

@@ -646,7 +646,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context)?0:220),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: value ? activeColor.withOpacity(0.10) : softCard,
@@ -1108,7 +1108,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             Text('This week: ${g['serviceMinutes']??0} / 120 service minutes'),
                             LinearProgressIndicator(value:(((g['serviceMinutes'] as num?)??0)/120).clamp(0.0,1.0).toDouble()),
                             const SizedBox(height:8),Text('Weekly / last 14 days / this month',style:const TextStyle(color:textMuted)),
-                            Text('Saved goals: ${['festivalFeast','preaching','mentorMeeting','morning430','morning700','humilityService'].where((k)=>g[k]==true).length} / 6'),
+                            ...[
+                              ['festivalFeast','Festival / Sunday feast'],
+                              ['preaching','Preaching activity'],
+                              ['mentorMeeting','Mentee meeting'],
+                              ['morning430','4:30 AM morning programme'],
+                              ['morning700','7 AM morning programme'],
+                              ['humilityService','Humility service']
+                            ].map((item)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(g[item[0]]==true?Icons.check_circle_rounded:Icons.radio_button_unchecked_rounded,color:g[item[0]]==true?green:textMuted),title:Text(item[1]),trailing:Text(g[item[0]]==true?'Recorded':'Not yet'))),
                           ]),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Saved goal summary unavailable')),
                           ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Record goal activities'),children:[
                            _goalToggle('Festival / Sunday feast (weekly)',festivalFeast,(v)=>setState(()=>festivalFeast=v)),
