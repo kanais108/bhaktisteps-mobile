@@ -11,5 +11,5 @@ class AppColors {
   static const warning = Color(0xFFFF9800);
 
   static const textPrimary = Color(0xFF212121);
-  static const textSecondary = Color(0xFF757575);
+  static const textSecondary = Color(0xFF475569);
 }
