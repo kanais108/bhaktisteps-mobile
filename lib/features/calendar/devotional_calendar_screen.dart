@@ -35,13 +35,13 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
        Text(DateFormat('MMMM yyyy').format(month),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18)),
        IconButton(tooltip:'Next month',onPressed:()=>setState((){month=DateTime(month.year,month.month+1);selected=month;}),icon:const Icon(Icons.chevron_right)),
       ]),
-      Row(children:['M','T','W','T','F','S','S'].map((d)=>Expanded(child:Center(child:Text(d)))).toList()),
+      Row(children:['M','T','W','T','F','S','S'].map((d)=>Expanded(child:Center(child:Text(d,style:const TextStyle(color:Color(0xFF475569),fontWeight:FontWeight.w700))))).toList()),
       GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7),itemCount:offset+count,itemBuilder:(context,i){
        if(i<offset)return const SizedBox.shrink();
        final day=DateTime(month.year,month.month,i-offset+1);
        final active=sameDay(day,selected);
        final marked=visible.any((e)=>onDay(day,e.startsAt,e.endsAt));
-       return InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text('${day.day}',style:TextStyle(color:active?Colors.white:null)),if(marked)Icon(Icons.circle,size:6,color:active?Colors.white:const Color(0xFFAD752F))])));
+       return InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text('${day.day}',style:TextStyle(color:active?Colors.white:const Color(0xFF1E293B),fontWeight:FontWeight.w600)),if(marked)Icon(Icons.circle,size:6,color:active?Colors.white:const Color(0xFFAD752F))])));
       }),
      ]))),
      Wrap(spacing:8,children:['All','Local','My Group'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
