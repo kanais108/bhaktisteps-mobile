@@ -12,10 +12,10 @@ class VaniScreen extends StatelessWidget {
   ('Vaniquotes','Explore teachings by topic','https://vaniquotes.org/wiki/Main_Page'),
  ];
  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFFFFFCF6),appBar:AppBar(title:const Text('Srila Prabhupada Vani')),body:ListView(padding:const EdgeInsets.all(16),children:[
-  Card(color:const Color(0xFF25416F),child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.headphones,color:Colors.white,size:36),const SizedBox(height:12),const Text('Hear from Srila Prabhupada',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Explore authentic recordings and transcripts from the official Vani websites.',style:TextStyle(color:Colors.white70))]))),
+  Card(color:const Color(0xFF25416F),child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.headphones,color:Colors.white,size:36),const SizedBox(height:12),const Text('Hear from Srila Prabhupada',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Explore authentic recordings and transcripts from the official Vani websites.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w500))]))),
   const SizedBox(height:16),
   ...sources.map((s)=>Card(child:ListTile(leading:const Icon(Icons.play_circle_outline,color:Color(0xFF25416F)),title:Text(s.$1),subtitle:Text(s.$2),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_VaniBrowser(title:s.$1,url:s.$3)))))),
-  const Padding(padding:EdgeInsets.all(12),child:Text('Audio is played by the source website. Background playback and automatic hearing tracking are not yet supported. Record hearing manually in Sadhana.',style:TextStyle(fontSize:12,color:Colors.black54))),
+  const Padding(padding:EdgeInsets.all(12),child:Text('Audio is played by the source website. Background playback and automatic hearing tracking are not yet supported. Record hearing manually in Sadhana.',style:TextStyle(fontSize:12,color:Color(0xFF475569),fontWeight:FontWeight.w500))),
  ]));
 }
 class _VaniBrowser extends StatefulWidget{
