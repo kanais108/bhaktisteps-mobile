@@ -34,7 +34,10 @@ class MyApp extends ConsumerWidget {
       title: 'Bhakti Steps',
       debugShowCheckedModeBanner: false,
       theme: baseTheme.copyWith(
-        textTheme: GoogleFonts.poppinsTextTheme(baseTheme.textTheme).copyWith(
+        textTheme: GoogleFonts.poppinsTextTheme(baseTheme.textTheme).apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary).copyWith(
+          titleMedium: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          titleSmall: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          bodySmall: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
           titleLarge: GoogleFonts.poppins(
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -43,6 +46,7 @@ class MyApp extends ConsumerWidget {
           bodyMedium: GoogleFonts.poppins(
             fontSize: 14,
             color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
           ),
         ),
         appBarTheme: AppBarTheme(
@@ -81,7 +85,7 @@ class MyApp extends ConsumerWidget {
             fontSize: 14,
           ),
           hintStyle: GoogleFonts.poppins(
-            color: AppColors.textSecondary.withValues(alpha: 0.75),
+            color: AppColors.textSecondary,
             fontSize: 14,
           ),
           border: OutlineInputBorder(
@@ -99,6 +103,7 @@ class MyApp extends ConsumerWidget {
             borderSide: BorderSide(color: AppColors.primary, width: 1.4),
           ),
         ),
+        listTileTheme: const ListTileThemeData(titleTextStyle: TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.w600, fontSize: 16), subtitleTextStyle: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w500, fontSize: 13)),
         cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 0,
