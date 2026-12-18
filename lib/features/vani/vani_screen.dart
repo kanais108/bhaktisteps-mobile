@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:convert';
+import 'native_vani_player.dart';
+import '../users/user_session_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,15 +19,15 @@ class VaniScreen extends StatelessWidget {
   Card(color:const Color(0xFF25416F),child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.headphones,color:Colors.white,size:36),const SizedBox(height:12),const Text('Hear from Srila Prabhupada',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Explore authentic recordings and transcripts from the official Vani websites.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w500))]))),
   const SizedBox(height:16),
   ...sources.map((s)=>Card(child:ListTile(leading:const Icon(Icons.play_circle_outline,color:Color(0xFF25416F)),title:Text(s.$1),subtitle:Text(s.$2),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_VaniBrowser(title:s.$1,url:s.$3)))))),
-  const Padding(padding:EdgeInsets.all(12),child:Text('Audio is played by the source website. Background playback and automatic hearing tracking are not yet supported. Record hearing manually in Sadhana.',style:TextStyle(fontSize:12,color:Color(0xFF475569),fontWeight:FontWeight.w500))),
+  const Padding(padding:EdgeInsets.all(12),child:Text('Open an audio recording, then tap the headphones icon to use native playback when a supported audio link is available.',style:TextStyle(fontSize:12,color:Color(0xFF475569),fontWeight:FontWeight.w500))),
  ]));
 }
-class _VaniBrowser extends StatefulWidget{
+class _VaniBrowser extends ConsumerStatefulWidget{
  final String title,url;
  const _VaniBrowser({required this.title,required this.url});
- @override State<_VaniBrowser> createState()=>_VaniBrowserState();
+ @override ConsumerState<_VaniBrowser> createState()=>_VaniBrowserState();
 }
-class _VaniBrowserState extends State<_VaniBrowser>{
+class _VaniBrowserState extends ConsumerState<_VaniBrowser>{
  late final WebViewController controller;
  int progress=0;
  bool error=false;
@@ -37,5 +41,22 @@ class _VaniBrowserState extends State<_VaniBrowser>{
    onWebResourceError:(e){if(mounted&&e.isForMainFrame==true)setState(()=>error=true);},
   ))..loadRequest(Uri.parse(widget.url));
  }
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title),actions:[IconButton(tooltip:'Previous page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.history)),IconButton(tooltip:'Open original site',onPressed:()async{final u=Uri.tryParse(await controller.currentUrl()??widget.url);if(u!=null&&u.scheme=='https'&&hosts.contains(u.host))await launchUrl(u,mode:LaunchMode.externalApplication);},icon:const Icon(Icons.open_in_new))]),body:SafeArea(child:Column(children:[if(progress<100)LinearProgressIndicator(value:progress/100),if(error)TextButton(onPressed:()=>controller.reload(),child:const Text('Unable to load. Retry')),Expanded(child:WebViewWidget(controller:controller))])));
+ Future<void> openAudio() async {
+  try{
+   final raw=await controller.runJavaScriptReturningResult("""JSON.stringify(Array.from(document.querySelectorAll('audio, audio source, a[href]')).map(e=>e.currentSrc||e.src||e.href).filter(Boolean))""");
+   dynamic decoded=jsonDecode(raw.toString());
+   if(decoded is String)decoded=jsonDecode(decoded);
+   final links=(decoded as List).map((s)=>Uri.tryParse(s.toString())).whereType<Uri>().where(isVaniAudio).toSet().toList();
+   if(!mounted)return;
+   final user=ref.read(selectedUserProvider);
+   if(user==null)return;
+   if(links.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('No supported direct audio link found. Open an individual recording first.')));return;}
+   final chosen=links.length==1?links.first:await showModalBottomSheet<Uri>(context:context,builder:(ctx)=>SafeArea(child:ListView(children:links.map((u)=>ListTile(title:Text(u.pathSegments.last),onTap:()=>Navigator.pop(ctx,u))).toList())));
+   if(chosen==null||!mounted)return;
+   await controller.runJavaScript("document.querySelectorAll('audio,video').forEach(e=>e.pause())");
+   if(!mounted)return;
+   await Navigator.push(context,MaterialPageRoute(builder:(_)=>NativeVaniPlayer(uri:chosen,title:chosen.pathSegments.last,userId:user.id)));
+  }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to discover native audio on this page.')));}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title),actions:[IconButton(tooltip:'Open native audio player',onPressed:openAudio,icon:const Icon(Icons.headphones)),IconButton(tooltip:'Previous page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.history)),IconButton(tooltip:'Open original site',onPressed:()async{final u=Uri.tryParse(await controller.currentUrl()??widget.url);if(u!=null&&u.scheme=='https'&&hosts.contains(u.host))await launchUrl(u,mode:LaunchMode.externalApplication);},icon:const Icon(Icons.open_in_new))]),body:SafeArea(child:Column(children:[if(progress<100)LinearProgressIndicator(value:progress/100),if(error)TextButton(onPressed:()=>controller.reload(),child:const Text('Unable to load. Retry')),Expanded(child:WebViewWidget(controller:controller))])));
 }
