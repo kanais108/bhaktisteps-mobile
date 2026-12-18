@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'dashboard_provider.dart';
 import '../book_marathon/book_marathon_screen.dart';
 import '../library/library_screen.dart';
+import '../calendar/devotional_calendar_screen.dart';
+import '../vani/vani_screen.dart';
 import '../events/events_provider.dart';
 import '../sadhana/sadhana_today_provider.dart';
 import '../../navigation/app_router.dart';
@@ -84,6 +86,10 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       const _QuickActionsGrid(),
+                      const SizedBox(height:16),
+                      Card(child:ListTile(leading:const Icon(Icons.calendar_month,color:primary),title:const Text('Devotional Calendar'),subtitle:const Text('Local and group programmes'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DevotionalCalendarScreen())))),
+                      const SizedBox(height:8),
+                      Card(child:ListTile(leading:const Icon(Icons.headphones,color:primary),title:const Text('Srila Prabhupada Vani'),subtitle:const Text('Hear lectures and explore recordings'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VaniScreen())))),
                       const SizedBox(height: 28),
                       const _SectionTitleImpl(
                         title: 'Upcoming Events',
