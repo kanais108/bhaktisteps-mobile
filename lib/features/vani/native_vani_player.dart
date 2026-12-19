@@ -19,7 +19,6 @@ class _NativeVaniPlayerState extends State<NativeVaniPlayer>{
  int heard=0;
  DateTime? previous;
  String get key=>'vani.${widget.userId}.${widget.uri}';
- String get day=>DateTime.now().toIso8601String().split('T').first;
  Future<void> load() async{
   if(!mounted)return;
   setState((){loading=true;failed=false;});
@@ -37,15 +36,16 @@ class _NativeVaniPlayerState extends State<NativeVaniPlayer>{
   final now=DateTime.now(),last=previous;previous=now;
   if(last!=null&&now.difference(last).inMilliseconds<1800&&player.playing&&player.processingState==ProcessingState.ready){
    heard++;if(mounted)setState((){});
-   if(heard%15==0)unawaited(save());
+   if(heard==1||heard%15==0)unawaited(save());
   }
  });}
  Future<void> save()async{
   final prefs=await SharedPreferences.getInstance();
   await prefs.setInt('$key.position',player.position.inMilliseconds);
   await prefs.setInt('$key.sessionSeconds',heard);
+  if(heard>0){await prefs.setInt('$key.lastPlayed',DateTime.now().millisecondsSinceEpoch);await prefs.setString('$key.title',widget.title);}
  }
- @override void dispose(){timer?.cancel();final ms=player.position.inMilliseconds;final k=key;unawaited(SharedPreferences.getInstance().then((p)=>p.setInt('$k.position',ms)));unawaited(player.dispose());super.dispose();}
+ @override void dispose(){timer?.cancel();final ms=player.position.inMilliseconds;final k=key;final seconds=heard;final title=widget.title;unawaited(SharedPreferences.getInstance().then((p)async{await p.setInt('$k.position',ms);if(seconds>0){await p.setInt('$k.lastPlayed',DateTime.now().millisecondsSinceEpoch);await p.setString('$k.title',title);await p.setInt('$k.sessionSeconds',seconds);}}));unawaited(player.dispose());super.dispose();}
  String stamp(Duration d)=>'${d.inMinutes}:${(d.inSeconds%60).toString().padLeft(2,'0')}';
  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFFFFFCF6),appBar:AppBar(title:const Text('Prabhupada Vani')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
   const Icon(Icons.headphones_rounded,size:100,color:Color(0xFF25416F)),const SizedBox(height:18),
@@ -68,7 +68,7 @@ class _NativeVaniPlayerState extends State<NativeVaniPlayer>{
     ]);
    }),
    Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-    IconButton(tooltip:'Favourite',onPressed:()async{final p=await SharedPreferences.getInstance();final next=!favourite;await p.setBool('$key.favourite',next);if(mounted)setState(()=>favourite=next);},icon:Icon(favourite?Icons.favorite:Icons.favorite_border)),
+    IconButton(tooltip:'Favourite',onPressed:()async{final p=await SharedPreferences.getInstance();final next=!favourite;await p.setString('$key.title',widget.title);await p.setBool('$key.favourite',next);if(mounted)setState(()=>favourite=next);},icon:Icon(favourite?Icons.favorite:Icons.favorite_border)),
     StreamBuilder<double>(stream:player.speedStream,builder:(_,s)=>DropdownButton<double>(value:s.data??1.0,items:[0.75,1.0,1.25,1.5,2.0].map((v)=>DropdownMenuItem(value:v,child:Text('${v}x'))).toList(),onChanged:(v){if(v!=null)player.setSpeed(v);})),
    ]),
   ],
