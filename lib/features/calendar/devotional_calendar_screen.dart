@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,7 +68,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
     final offset=first.weekday-1;
     final today=city==null?DateTime.now():tz.TZDateTime.now(calendarZone(city!));
     return Scaffold(
-      backgroundColor:const Color(0xFFFFFCF6),
+      backgroundColor:context.palette.background,
       appBar:AppBar(title:const Text('Devotional Calendar'),actions:[IconButton(tooltip:'Refresh',onPressed:_refresh,icon:const Icon(Icons.refresh))]),
       body:FutureBuilder<List<Observance>>(future:observances,builder:(context,snapshot){
         final allEvents=events.asData?.value??<EventModel>[];
@@ -78,10 +79,10 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
         final dailyVani=festivalList.where((e)=>sameDay(selected,e.day)).toList();
         final agendaDays=List.generate(count,(i)=>DateTime(month.year,month.month,i+1)).where((day)=>visible.any((e)=>onDay(day,e.startsAt,e.endsAt))||festivalList.any((e)=>sameDay(day,e.day))).toList();
         return ListView(padding:const EdgeInsets.all(16),children:[
-          const Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
+           Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:context.palette.primary)),
           const SizedBox(height:10),
           Card(child:ListTile(
-            leading:const Icon(Icons.location_on_outlined,color:Color(0xFF25416F)),
+            leading: Icon(Icons.location_on_outlined,color:context.palette.primary),
             title:Text(city??'Choose calendar location'),
             subtitle:const Text('Search city, country or recent locations'),
             trailing:const Icon(Icons.chevron_right),
@@ -92,7 +93,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           )),
           const SizedBox(height:8),
           Card(child:ListTile(
-            leading:const Icon(Icons.notifications_outlined,color:Color(0xFF25416F)),
+            leading: Icon(Icons.notifications_outlined,color:context.palette.primary),
             title:const Text('Calendar reminders'),
             subtitle:Text(events.isLoading?'Loading local programmes…':'Schedule or clear upcoming reminders'),
             trailing:const Icon(Icons.chevron_right),
@@ -122,11 +123,11 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
               final isToday=sameDay(day,today);
               final local=visible.any((e)=>onDay(day,e.startsAt,e.endsAt));
               final festival=festivalList.any((e)=>sameDay(day,e.day));
-              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10),border:isToday&&!active?Border.all(color:const Color(0xFF9A5B19),width:1.5):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?context.palette.primary:Colors.transparent,borderRadius:BorderRadius.circular(10),border:isToday&&!active?Border.all(color:context.palette.accentInk,width:1.5):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
                 Text('${day.day}',style:TextStyle(color:active?Colors.white:const Color(0xFF1E293B),fontWeight:FontWeight.w600)),
                 Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-                  if(local)Icon(Icons.circle,size:6,color:active?Colors.white:const Color(0xFF2563EB)),
-                  if(festival)Icon(Icons.circle,size:6,color:active?const Color(0xFFFDE68A):const Color(0xFFB45309)),
+                  if(local)Icon(Icons.circle,size:6,color:active?Colors.white:context.palette.primary),
+                  if(festival)Icon(Icons.circle,size:6,color:active?const Color(0xFFFDE68A):context.palette.accentInk),
                 ]),
               ]))));
             }),
@@ -139,8 +140,8 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
               return Padding(padding:const EdgeInsets.only(top:8),child:ListTile(
                 contentPadding:const EdgeInsets.symmetric(horizontal:8,vertical:5),
                 shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),
-                tileColor:const Color(0xFFF8F6F1),
-                leading:Container(width:44,padding:const EdgeInsets.symmetric(vertical:5),decoration:BoxDecoration(color:const Color(0xFFE9EFF8),borderRadius:BorderRadius.circular(9)),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(DateFormat('EEE').format(day),style:const TextStyle(fontSize:10,color:Color(0xFF25416F))),Text('${day.day}',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17,color:Color(0xFF25416F)))])),
+                tileColor:context.palette.background,
+                leading:Container(width:44,padding:const EdgeInsets.symmetric(vertical:5),decoration:BoxDecoration(color:context.palette.primarySoft,borderRadius:BorderRadius.circular(9)),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(DateFormat('EEE').format(day),style: TextStyle(fontSize:10,color:context.palette.primary)),Text('${day.day}',style: TextStyle(fontWeight:FontWeight.w800,fontSize:17,color:context.palette.primary))])),
                 title:Text(names.first,maxLines:2,overflow:TextOverflow.ellipsis),
                 subtitle:Text('${festivalNames.length} observances · ${programmeNames.length} programmes'),
                 trailing:const Icon(Icons.chevron_right),
@@ -150,19 +151,19 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           ]))),
           Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:(){final c=city;final now=c==null?DateTime.now():tz.TZDateTime.now(calendarZone(c));setState((){if(month.year!=now.year&&c!=null)observances=loadObservances(c,now.year);selected=DateTime(now.year,now.month,now.day);month=DateTime(now.year,now.month);});},icon:const Icon(Icons.today_outlined),label:const Text('Today'))),
           const SizedBox(height:10),
-          const Wrap(spacing:12,children:[Text('● Programmes',style:TextStyle(color:Color(0xFF1D4ED8),fontWeight:FontWeight.w600)),Text('● Vaishnava',style:TextStyle(color:Color(0xFF92400E),fontWeight:FontWeight.w600))]),
+           Wrap(spacing:12,children:[Text('● Programmes',style:TextStyle(color:context.palette.primary,fontWeight:FontWeight.w600)),Text('● Vaishnava',style:TextStyle(color:context.palette.accentInk,fontWeight:FontWeight.w600))]),
           Wrap(spacing:8,children:['All','Vaishnava','Local','My Group'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
           const SizedBox(height:12),
           Text(DateFormat('EEEE, d MMMM').format(selected),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
           if(daily.isEmpty&&dailyVani.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('No loaded events for this day.')),
           ...dailyVani.map((e)=>Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
-            leading:const Icon(Icons.wb_sunny_outlined,color:Color(0xFFB45309)),
+            leading: Icon(Icons.wb_sunny_outlined,color:context.palette.accentInk),
             title:Text(e.title),
             subtitle:Text([if(e.time.isNotEmpty)e.time,city??'',if(e.description.isNotEmpty)e.description].join('\n')),
             isThreeLine:e.description.isNotEmpty,
           ))),
           ...daily.map((e)=>Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
-            leading:Icon(e.groupId==null?Icons.event:Icons.groups,color:const Color(0xFF25416F)),
+            leading:Icon(e.groupId==null?Icons.event:Icons.groups,color:context.palette.primary),
             title:Text(e.title),
             subtitle:Text('${DateFormat('d MMM, HH:mm').format(e.startsAt.toLocal())} – ${DateFormat('d MMM, HH:mm').format(e.endsAt.toLocal())}\n${e.locationName??''}'),
             trailing:const Icon(Icons.chevron_right),

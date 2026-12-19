@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 
 import '../../data/services/api_service.dart';
 import '../../data/services/content_page_service.dart';
@@ -25,12 +26,12 @@ class _ContentPageScreenState extends State<ContentPageScreen> {
   Map<String, dynamic>? page;
   List<Map<String, dynamic>> children = [];
 
-  static const Color background = Color(0xFFF8FAFC);
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
+  static const Color background = Color(0xFFF7F5FC);
+  static const Color primary = Color(0xFF433878);
+  static const Color primaryDark = Color(0xFF282044);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF64748B);
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color accent = Color(0xFF795022);
   static const Color green = Color(0xFF16A34A);
   static const Color purple = Color(0xFF7C3AED);
   static const Color pink = Color(0xFFEC4899);
@@ -116,7 +117,7 @@ class _ContentPageScreenState extends State<ContentPageScreen> {
     final heroImageUrl = page?['heroImageUrl']?.toString() ?? '';
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(title),
         backgroundColor: Colors.transparent,
@@ -184,8 +185,8 @@ class _HeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isTempleSongs
-              ? const [Color(0xFFFFF7ED), Color(0xFFF3E8FF)]
-              : const [Color(0xFFEFF6FF), Color(0xFFE8F7EC)],
+              ?  [context.palette.secondarySoft, Color(0xFFF3E8FF)]
+              :  [context.palette.primarySoft, Color(0xFFE8F7EC)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -194,8 +195,8 @@ class _HeroCard extends StatelessWidget {
           BoxShadow(
             color:
                 (isTempleSongs
-                        ? _ContentPageScreenState.accent
-                        : _ContentPageScreenState.primary)
+                        ? context.palette.accentInk
+                        : context.palette.primary)
                     .withOpacity(0.12),
             blurRadius: 22,
             offset: const Offset(0, 12),
@@ -229,8 +230,8 @@ class _HeroCard extends StatelessWidget {
                     ? Icons.library_music_rounded
                     : Icons.self_improvement_rounded,
                 color: isTempleSongs
-                    ? _ContentPageScreenState.accent
-                    : _ContentPageScreenState.primary,
+                    ? context.palette.accentInk
+                    : context.palette.primary,
                 size: 38,
               ),
             ),
@@ -271,8 +272,8 @@ class _TempleSongsIndex extends StatelessWidget {
   const _TempleSongsIndex({required this.intro, required this.children});
 
   static const colors = [
-    Color(0xFF2F6FED),
-    Color(0xFFF59E0B),
+    context.palette.primary,
+    context.palette.accentInk,
     Color(0xFF16A34A),
     Color(0xFF7C3AED),
     Color(0xFFEC4899),
@@ -501,12 +502,12 @@ class _ContentDetailCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: _ContentPageScreenState.primary.withOpacity(0.10),
+                  color: context.palette.primary.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(
+                child:  Icon(
                   Icons.menu_book_rounded,
-                  color: _ContentPageScreenState.primary,
+                  color: context.palette.primary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -569,9 +570,9 @@ class _EmptyContentCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(
+           Icon(
             Icons.library_music_rounded,
-            color: _ContentPageScreenState.accent,
+            color: context.palette.accentInk,
             size: 48,
           ),
           const SizedBox(height: 12),
@@ -618,10 +619,10 @@ class _ErrorState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+               Icon(
                 Icons.error_outline_rounded,
                 size: 48,
-                color: _ContentPageScreenState.primary,
+                color: context.palette.primary,
               ),
               const SizedBox(height: 12),
               Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,10 +38,10 @@ class DailyVerseCard extends StatelessWidget{
   Widget build(BuildContext context){
     final v=verseForDate(DateTime.now());
     final uri=Uri.https('vedabase.io','/en/library/bg/${v.path}/');
-    return Card(color:const Color(0xFFFFFCF6),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.menu_book_rounded,color:Color(0xFF92400E)),SizedBox(width:8),Expanded(child:Text('Verse of the Day',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18,color:Color(0xFF78350F))))]),
+    return Card(color:context.palette.background,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Row(children:[Icon(Icons.menu_book_rounded,color:context.palette.accentInk),SizedBox(width:8),Expanded(child:Text('Verse of the Day',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18,color:context.palette.accentInk)))]),
       const SizedBox(height:7),
-      Text(v.reference,style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF25416F))),
+      Text(v.reference,style: TextStyle(fontWeight:FontWeight.w700,color:context.palette.primary)),
       const SizedBox(height:9),
       SelectableText(v.sanskrit,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w600,color:Color(0xFF1E293B),height:1.5)),
       const SizedBox(height:10),

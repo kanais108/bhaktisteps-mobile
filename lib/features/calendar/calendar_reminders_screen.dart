@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -122,7 +123,7 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Calendar Reminders')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Never miss a devotional occasion',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
+       Text('Never miss a devotional occasion',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:context.palette.primary)),
       const SizedBox(height:8),
       Text(widget.city??'Select a Vaishnava calendar city first.'),
       SwitchListTile(title:const Text('Vaishnava observances'),subtitle:const Text('Previous evening at 6 PM, or 15 minutes before published timed observances.'),value:festivals&&widget.city!=null,onChanged:busy||widget.city==null?null:(v)=>setState(()=>festivals=v)),

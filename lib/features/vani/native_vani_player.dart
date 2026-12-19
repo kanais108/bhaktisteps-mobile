@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,8 +48,8 @@ class _NativeVaniPlayerState extends State<NativeVaniPlayer>{
  }
  @override void dispose(){timer?.cancel();final ms=player.position.inMilliseconds;final k=key;final seconds=heard;final title=widget.title;unawaited(SharedPreferences.getInstance().then((p)async{await p.setInt('$k.position',ms);if(seconds>0){await p.setInt('$k.lastPlayed',DateTime.now().millisecondsSinceEpoch);await p.setString('$k.title',title);await p.setInt('$k.sessionSeconds',seconds);}}));unawaited(player.dispose());super.dispose();}
  String stamp(Duration d)=>'${d.inMinutes}:${(d.inSeconds%60).toString().padLeft(2,'0')}';
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFFFFFCF6),appBar:AppBar(title:const Text('Prabhupada Vani')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
-  const Icon(Icons.headphones_rounded,size:100,color:Color(0xFF25416F)),const SizedBox(height:18),
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:context.palette.background,appBar:AppBar(title:const Text('Prabhupada Vani')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
+   Icon(Icons.headphones_rounded,size:100,color:context.palette.primary),const SizedBox(height:18),
   Text(widget.title,textAlign:TextAlign.center,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:Color(0xFF1E293B))),
   const Text('Srila Prabhupada',textAlign:TextAlign.center),
   if(loading)const LinearProgressIndicator(),
@@ -63,7 +64,7 @@ class _NativeVaniPlayerState extends State<NativeVaniPlayer>{
     final buffering=state?.processingState==ProcessingState.loading||state?.processingState==ProcessingState.buffering;
     return Row(mainAxisAlignment:MainAxisAlignment.center,children:[
      IconButton(tooltip:'Back 15 seconds',onPressed:()=>player.seek(Duration(seconds:(player.position.inSeconds-15).clamp(0,999999).toInt())),icon:const Icon(Icons.replay_10)),
-     if(buffering)const CircularProgressIndicator() else IconButton(iconSize:65,tooltip:player.playing?'Pause':'Play',onPressed:()async{if(player.playing){await player.pause();await save();}else{if(player.processingState==ProcessingState.completed)await player.seek(Duration.zero);unawaited(player.play());}},icon:Icon(player.playing?Icons.pause_circle_filled:Icons.play_circle_fill,color:const Color(0xFF25416F))),
+     if(buffering)const CircularProgressIndicator() else IconButton(iconSize:65,tooltip:player.playing?'Pause':'Play',onPressed:()async{if(player.playing){await player.pause();await save();}else{if(player.processingState==ProcessingState.completed)await player.seek(Duration.zero);unawaited(player.play());}},icon:Icon(player.playing?Icons.pause_circle_filled:Icons.play_circle_fill,color:context.palette.primary)),
      IconButton(tooltip:'Forward 15 seconds',onPressed:()=>player.seek(player.position+const Duration(seconds:15)),icon:const Icon(Icons.forward_10)),
     ]);
    }),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -46,31 +47,31 @@ class TodayDevotionalCard extends ConsumerWidget{
         ref.invalidate(todayObservancesProvider);
       }
     }
-    return Card(color:const Color(0xFFFFF3DC),child:InkWell(
+    return Card(color:context.palette.secondarySoft,child:InkWell(
       borderRadius:BorderRadius.circular(18),
       onTap:open,
       child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Row(children:[
-          Icon(Icons.wb_sunny_outlined,color:Color(0xFF92400E)),
+         Row(children:[
+          Icon(Icons.wb_sunny_outlined,color:context.palette.accentInk),
           SizedBox(width:8),
-          Expanded(child:Text("Today's devotional calendar",style:TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:Color(0xFF78350F)))),
-          Icon(Icons.chevron_right,color:Color(0xFF78350F)),
+          Expanded(child:Text("Today's devotional calendar",style:TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:context.palette.accentInk))),
+          Icon(Icons.chevron_right,color:context.palette.accentInk),
         ]),
         const SizedBox(height:7),
         result.when(
           loading:()=>const LinearProgressIndicator(),
-          error:(_,__)=>const Text('Calendar data unavailable. Tap to open and retry.',style:TextStyle(color:Color(0xFF78350F))),
+          error:(_,__)=> Text('Calendar data unavailable. Tap to open and retry.',style:TextStyle(color:context.palette.accentInk)),
           data:(d){
-            if(d==null)return const Text('Choose your city to see local observances.',style:TextStyle(color:Color(0xFF78350F)));
+            if(d==null)return  Text('Choose your city to see local observances.',style:TextStyle(color:context.palette.accentInk));
             return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('${d.city} • ${DateFormat('EEE, d MMM').format(d.day)}',style:const TextStyle(color:Color(0xFF78350F),fontWeight:FontWeight.w600)),
+              Text('${d.city} • ${DateFormat('EEE, d MMM').format(d.day)}',style: TextStyle(color:context.palette.accentInk,fontWeight:FontWeight.w600)),
               if(!d.available)const Text('Published calendar unavailable for this year.')
               else if(d.rows.isEmpty)const Text('No listed observances today.')
               else ...d.rows.take(2).map((o)=>Padding(padding:const EdgeInsets.only(top:4),child:Text(o.title+(o.time.isEmpty?'':' • '+o.time),style:const TextStyle(color:Color(0xFF1E293B),fontWeight:FontWeight.w700)))),
               if(d.rows.length>2)Text('+ ${d.rows.length-2} more'),
               if(d.next!=null)...[
                 const Divider(),
-                Text('Next Ekadashi: ${DateFormat('d MMM').format(d.next!.day)}',style:const TextStyle(color:Color(0xFF78350F),fontWeight:FontWeight.w800)),
+                Text('Next Ekadashi: ${DateFormat('d MMM').format(d.next!.day)}',style: TextStyle(color:context.palette.accentInk,fontWeight:FontWeight.w800)),
                 Text(d.next!.title,maxLines:2,overflow:TextOverflow.ellipsis),
               ],
             ]);

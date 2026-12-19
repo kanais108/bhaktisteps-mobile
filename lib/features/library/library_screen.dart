@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,10 +13,6 @@ import '../sadhana/sadhana_history_provider.dart';
 import '../home/dashboard_provider.dart';
 
 String libraryDay(DateTime date)=>date.toIso8601String().split('T').first;
-const _ink=Color(0xFF25416F);
-const _blue=Color(0xFF25416F);
-const _gold=Color(0xFF92561B);
-const _paper=Color(0xFFFFFCF6);
 const _colors=[Color(0xFF315C99),Color(0xFF805A9D),Color(0xFFB36C30),Color(0xFF3A7E76)];
 
 Map<String,dynamic> _map(dynamic value)=>value is Map?Map<String,dynamic>.from(value):{};
@@ -52,7 +49,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
   final user=ref.watch(selectedUserProvider);
   final isLeader=user!=null&&user.role!='DEVOTEE';
   final result=ref.watch(libraryProvider(day));
-  return Scaffold(backgroundColor:_paper,appBar:AppBar(title:const Text('Spiritual Library'),actions:[
+  return Scaffold(backgroundColor:context.palette.background,appBar:AppBar(title:const Text('Spiritual Library'),actions:[
    if(isLeader) IconButton(tooltip:'Reading reports',icon:const Icon(Icons.insights_rounded),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReadingReportScreen()))),
    IconButton(tooltip:'Refresh',icon:const Icon(Icons.refresh),onPressed:()=>ref.invalidate(libraryProvider(day))),
   ]),body:result.when(
@@ -69,8 +66,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
     }).toList();
     return RefreshIndicator(onRefresh:() async{ref.invalidate(libraryProvider(day));await ref.read(libraryProvider(day).future);},child:CustomScrollView(physics:const AlwaysScrollableScrollPhysics(),slivers:[
      SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,0),sliver:SliverList(delegate:SliverChildListDelegate([
-     Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[_ink,Color(0xFF172B4D)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.auto_stories_outlined,color:Color(0xFFFFDE9C),size:26),SizedBox(width:10),Expanded(child:Text('Your reading journey',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)))]),
+     Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient: LinearGradient(colors:[context.palette.primary,context.palette.primaryDark],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Row(children:[Icon(Icons.auto_stories_outlined,color:context.palette.accent,size:26),SizedBox(width:10),Expanded(child:Text('Your reading journey',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)))]),
       const SizedBox(height:8),const Text('Read · Reflect · Realize',style:TextStyle(color:Colors.white70)),
       const SizedBox(height:14),Row(children:[_stat('Reading','${started.length}'),_stat('Completed','$completed'),_stat('Today','$minutes min')]),
      ])),
@@ -81,7 +78,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
      ],
      const SizedBox(height:18),TextField(onChanged:(value)=>setState(()=>query=value),decoration:InputDecoration(hintText:'Search books',prefixIcon:const Icon(Icons.search),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
      const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Wrap(spacing:8,children:['All','Not started','Reading','Completed'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList())),
-     const SizedBox(height:8),Row(children:[const Expanded(child:Text('Explore books',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:_ink))),IconButton(tooltip:'Grid view',isSelected:gridView,selectedIcon:const Icon(Icons.grid_view_rounded,color:_blue),icon:const Icon(Icons.grid_view_outlined),onPressed:()=>setState(()=>gridView=true)),IconButton(tooltip:'List view',isSelected:!gridView,selectedIcon:const Icon(Icons.view_list_rounded,color:_blue),icon:const Icon(Icons.view_list_outlined),onPressed:()=>setState(()=>gridView=false))]),
+     const SizedBox(height:8),Row(children:[ Expanded(child:Text('Explore books',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:context.palette.primary))),IconButton(tooltip:'Grid view',isSelected:gridView,selectedIcon: Icon(Icons.grid_view_rounded,color:context.palette.primary),icon:const Icon(Icons.grid_view_outlined),onPressed:()=>setState(()=>gridView=true)),IconButton(tooltip:'List view',isSelected:!gridView,selectedIcon: Icon(Icons.view_list_rounded,color:context.palette.primary),icon:const Icon(Icons.view_list_outlined),onPressed:()=>setState(()=>gridView=false))]),
      if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No books match this filter.')),
      ]))),
      if(gridView) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((context,i)=>_gridBook(visible[i],books.indexOf(visible[i])),childCount:visible.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:180,mainAxisExtent:232,crossAxisSpacing:10,mainAxisSpacing:10))),
@@ -97,8 +94,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
   final p=_map(book['progress']),color=_colors[index%_colors.length];
   return Card(key:ValueKey('grid-${book['key']}'),color:Colors.white,margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),child:InkWell(onTap:()=>_detail(book),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
    _cover(book,color,large:true),const SizedBox(height:8),
-   Expanded(child:Align(alignment:Alignment.topCenter,child:Text(book['title'].toString(),textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:_ink)))),
-   Text(_status(p['status']?.toString()),maxLines:1,style:TextStyle(fontSize:11,color:p['status']=='COMPLETED'?Colors.green:_gold,fontWeight:FontWeight.w600)),
+   Expanded(child:Align(alignment:Alignment.topCenter,child:Text(book['title'].toString(),textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style: TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:context.palette.primary)))),
+   Text(_status(p['status']?.toString()),maxLines:1,style:TextStyle(fontSize:11,color:p['status']=='COMPLETED'?Colors.green:context.palette.accentInk,fontWeight:FontWeight.w600)),
   ]))));
  }
  Widget _stat(String title,String value)=>Expanded(child:Column(children:[Text(value,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:19)),Text(title,style:const TextStyle(color:Colors.white70,fontSize:12))]));
@@ -109,8 +106,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
   return Card(key:ValueKey('$section-${book['key']}'),color:Colors.white,margin:const EdgeInsets.symmetric(vertical:7),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:()=>_detail(book),child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[
       _cover(book,color),
       const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-       Text(book['title'].toString(),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:_ink)),
-       const SizedBox(height:5),Text(_status(p['status']?.toString()),style:TextStyle(color:done?Colors.green:_gold,fontWeight:FontWeight.w600)),
+       Text(book['title'].toString(),style: TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:context.palette.primary)),
+       const SizedBox(height:5),Text(_status(p['status']?.toString()),style:TextStyle(color:done?Colors.green:context.palette.accentInk,fontWeight:FontWeight.w600)),
        if(p['position']!=null)Text(p['position'].toString(),maxLines:1,overflow:TextOverflow.ellipsis),
        if(total>0)...[const SizedBox(height:6),LinearProgressIndicator(value:done?1:(units/total).clamp(0.0,1.0).toDouble(),color:color,backgroundColor:color.withValues(alpha:.10)),Text('$units / $total ${book['unitLabel']}',style:const TextStyle(fontSize:12))],
        Text('${_int(book['totalMinutes'])} min recorded',style:const TextStyle(color:Colors.black54,fontSize:12))
@@ -286,9 +283,9 @@ class _VedabaseReaderState extends State<VedabaseReader> with WidgetsBindingObse
    IconButton(tooltip:'Previous web page',onPressed:()async{if(await controller.canGoBack())await controller.goBack();},icon:const Icon(Icons.history)),
    PopupMenuButton<String>(tooltip:'Reader options',onSelected:(v) async {if(v=='reload'){await controller.reload();}else if(v=='contents'){await controller.loadRequest(Uri.parse(widget.root));}else if(v=='larger'){fontPercent=(fontPercent+10).clamp(80,150).toInt();await applyReadingStyle();}else if(v=='smaller'){fontPercent=(fontPercent-10).clamp(80,150).toInt();await applyReadingStyle();}else if(v=='paper'){warmPaper=!warmPaper;await applyReadingStyle();}},itemBuilder:(_)=>const [PopupMenuItem(value:'contents',child:Text('Book contents')),PopupMenuItem(value:'larger',child:Text('Larger text')),PopupMenuItem(value:'smaller',child:Text('Smaller text')),PopupMenuItem(value:'paper',child:Text('Toggle warm background')),PopupMenuItem(value:'reload',child:Text('Reload page'))]),
   ]),body:SafeArea(child:Column(children:[
-   Material(color:const Color(0xFFEFF6FF),child:ListTile(dense:true,leading:const Icon(Icons.timer_outlined,color:_blue),title:ValueListenableBuilder<int>(valueListenable:timerDisplay,builder:(_,value,__)=>Text(timerLabel,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),subtitle:Text(counting?'Reading timer active':'Reading timer paused'),trailing:IconButton(tooltip:manuallyPaused?'Resume timer':'Pause timer',onPressed:()=>setState((){manuallyPaused=!manuallyPaused;lastSample=null;}),icon:Icon(manuallyPaused?Icons.play_arrow:Icons.pause)))),
+   Material(color:context.palette.primarySoft,child:ListTile(dense:true,leading: Icon(Icons.timer_outlined,color:context.palette.primary),title:ValueListenableBuilder<int>(valueListenable:timerDisplay,builder:(_,value,__)=>Text(timerLabel,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),subtitle:Text(counting?'Reading timer active':'Reading timer paused'),trailing:IconButton(tooltip:manuallyPaused?'Resume timer':'Pause timer',onPressed:()=>setState((){manuallyPaused=!manuallyPaused;lastSample=null;}),icon:Icon(manuallyPaused?Icons.play_arrow:Icons.pause)))),
    if(timeError)Wrap(children:[TextButton(onPressed:syncTime,child:const Text('Retry reading-time sync')),TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Exit without unsaved time'))]),
-   if(loading)const LinearProgressIndicator(color:_blue),
+   if(loading) LinearProgressIndicator(color:context.palette.primary),
    if(pageError)TextButton(onPressed:()=>controller.reload(),child:const Text('Page could not load — retry')),
    Expanded(child:webContent),
    if(failed)Wrap(children:[TextButton(onPressed:persist,child:const Text('Retry bookmark')),TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Exit without saving'))]),
@@ -349,7 +346,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
    _notify(status=='COMPLETED'?'Book completed. Wonderful progress!':'Reading progress saved.');
    if(mounted&&status=='COMPLETED'){
     await showDialog<void>(context:context,builder:(context)=>AlertDialog(content:Column(mainAxisSize:MainAxisSize.min,children:[
-      TweenAnimationBuilder<double>(tween:Tween(begin:.5,end:1),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:550),curve:Curves.easeOutBack,builder:(_,value,child)=>Transform.scale(scale:value,child:child),child:const Icon(Icons.local_florist_rounded,color:_gold,size:76)),
+      TweenAnimationBuilder<double>(tween:Tween(begin:.5,end:1),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:550),curve:Curves.easeOutBack,builder:(_,value,child)=>Transform.scale(scale:value,child:child),child: Icon(Icons.local_florist_rounded,color:context.palette.accentInk,size:76)),
       const SizedBox(height:16),const Text('Book completed',style:TextStyle(fontWeight:FontWeight.w800,fontSize:22)),const Text('Every page is a step in devotional study.',textAlign:TextAlign.center)
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Hare Krishna'))]));
    }
@@ -385,22 +382,22 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen>{
  @override Widget build(BuildContext context){
   final count=int.tryParse(units.text)??0,total=_int(book['units']);
   final progress=status=='COMPLETED'?1.0:status=='NOT_STARTED'||total==0?0.0:(count/total).clamp(0.0,1.0).toDouble();
-  return Scaffold(backgroundColor:_paper,appBar:AppBar(title:const Text('Book details'),actions:[IconButton(tooltip:'Reading history',onPressed:busy?null:_history,icon:const Icon(Icons.history_rounded))]),body:ListView(padding:const EdgeInsets.all(16),children:[
-   Row(children:[_cover(book,_colors[0],large:true),const SizedBox(width:18),Expanded(child:Text(book['title'].toString(),style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:_ink)))]),
-   const SizedBox(height:18),FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:_blue,foregroundColor:Colors.white),onPressed:busy?null:_read,icon:const Icon(Icons.menu_book_rounded),label:const Text('Read / continue reading')),
+  return Scaffold(backgroundColor:context.palette.background,appBar:AppBar(title:const Text('Book details'),actions:[IconButton(tooltip:'Reading history',onPressed:busy?null:_history,icon:const Icon(Icons.history_rounded))]),body:ListView(padding:const EdgeInsets.all(16),children:[
+   Row(children:[_cover(book,_colors[0],large:true),const SizedBox(width:18),Expanded(child:Text(book['title'].toString(),style: TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:context.palette.primary)))]),
+   const SizedBox(height:18),FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:context.palette.primary,foregroundColor:Colors.white),onPressed:busy?null:_read,icon:const Icon(Icons.menu_book_rounded),label:const Text('Read / continue reading')),
    const Text('Read on the official Vedabase website. Your last visited page is saved automatically.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:Colors.black54)),
    const SizedBox(height:20),const Text('Reading status',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18)),
    Wrap(spacing:8,children:['NOT_STARTED','READING','COMPLETED'].map((v)=>ChoiceChip(label:Text(_status(v)),selected:status==v,onSelected:busy?null:(_)=>setState((){status=v;if(v=='COMPLETED'&&total>0)units.text='$total';if(v=='NOT_STARTED')units.text='0';}))).toList()),
-   const SizedBox(height:12),ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.bookmark_outline,color:_blue),title:const Text('Last reading location'),subtitle:Text(position.text.isEmpty?'Not yet recorded':position.text),trailing:IconButton(tooltip:'Edit manually',onPressed:()=>setState(()=>manual=!manual),icon:Icon(manual?Icons.expand_less:Icons.edit_outlined))),
+   const SizedBox(height:12),ListTile(contentPadding:EdgeInsets.zero,leading: Icon(Icons.bookmark_outline,color:context.palette.primary),title:const Text('Last reading location'),subtitle:Text(position.text.isEmpty?'Not yet recorded':position.text),trailing:IconButton(tooltip:'Edit manually',onPressed:()=>setState(()=>manual=!manual),icon:Icon(manual?Icons.expand_less:Icons.edit_outlined))),
    if(manual) TextField(controller:position,enabled:!busy,maxLength:200,decoration:const InputDecoration(labelText:'Current chapter / verse',hintText:'e.g. Chapter 4, verse 8',border:OutlineInputBorder())),
    TextField(controller:units,enabled:!busy,onChanged:(_)=>setState((){}),inputFormatters:[FilteringTextInputFormatter.digitsOnly],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:'Completed ${book['unitLabel']}',helperText:total>0?'Out of $total':'Optional',border:const OutlineInputBorder())),
    const SizedBox(height:12),if(total>0)TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:400),builder:(_,value,__)=>LinearProgressIndicator(value:value)),
    const SizedBox(height:18),if(manual) TextField(controller:bookmark,enabled:!busy,maxLength:500,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'Saved reading link (optional)',hintText:'Paste a Vedabase chapter or verse link',border:OutlineInputBorder())),
-   const SizedBox(height:16),ref.watch(libraryProvider(day)).when(data:(books){final item=books.firstWhere((b)=>b['key']==bookKey,orElse:()=>book);return ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.timer_outlined,color:_blue),title:Text('Automatic reading: ${_int(item['automaticMinutesToday'])} min'),subtitle:Text('Total recorded: ${_int(item['minutesToday'])} min'));},loading:()=>const SizedBox.shrink(),error:(_,__)=>const SizedBox.shrink()),const Text('Log reading time',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+   const SizedBox(height:16),ref.watch(libraryProvider(day)).when(data:(books){final item=books.firstWhere((b)=>b['key']==bookKey,orElse:()=>book);return ListTile(contentPadding:EdgeInsets.zero,leading: Icon(Icons.timer_outlined,color:context.palette.primary),title:Text('Automatic reading: ${_int(item['automaticMinutesToday'])} min'),subtitle:Text('Total recorded: ${_int(item['minutesToday'])} min'));},loading:()=>const SizedBox.shrink(),error:(_,__)=>const SizedBox.shrink()),const Text('Log reading time',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
    ListTile(contentPadding:EdgeInsets.zero,title:Text(day),trailing:const Icon(Icons.calendar_month),onTap:busy||loadingDate?null:_chooseDay),
    if(loadingDate)const LinearProgressIndicator(),
    TextField(controller:minutes,enabled:!busy&&!loadingDate,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],decoration:const InputDecoration(labelText:'Physical book reading (minutes)',helperText:'Automatic reading is added separately.',border:OutlineInputBorder())),
-   const SizedBox(height:12),const Text('Reading minutes are included in the combined Sadhana reading total. Do not enter the same minutes manually again.',style:TextStyle(color:_ink)),
+   const SizedBox(height:12), Text('Reading minutes are included in the combined Sadhana reading total. Do not enter the same minutes manually again.',style:TextStyle(color:context.palette.primary)),
    const SizedBox(height:16),FilledButton.icon(onPressed:busy||loadingDate?null:_save,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_rounded),label:Text(busy?'Saving…':'Save reading progress')),
   ]));
  }

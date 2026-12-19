@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ContactUsScreen extends StatefulWidget {
@@ -13,8 +14,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   final emailController = TextEditingController();
   final messageController = TextEditingController();
 
-  static const Color background = Color(0xFFF8FAFC);
-  static const Color primary = Color(0xFF2F6FED);
+
+
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF64748B);
   static const Color white = Colors.white;
@@ -36,7 +37,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: const Color(0xFFF8FAFF),
+      fillColor: context.palette.background,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
@@ -44,11 +45,11 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: primary.withOpacity(0.10)),
+        borderSide: BorderSide(color: context.palette.primary.withOpacity(0.10)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: primary, width: 1.3),
+        borderSide:  BorderSide(color: context.palette.primary, width: 1.3),
       ),
     );
   }
@@ -94,7 +95,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Contact Us'),
         backgroundColor: Colors.transparent,
@@ -110,16 +111,16 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFEFF6FF), Color(0xFFFFF7ED)],
+                gradient:  LinearGradient(
+                  colors: [context.palette.primarySoft, context.palette.secondarySoft],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(28),
               ),
-              child: const Row(
+              child:  Row(
                 children: [
-                  Icon(Icons.support_agent_rounded, color: primary, size: 34),
+                  Icon(Icons.support_agent_rounded, color: context.palette.primary, size: 34),
                   SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -191,7 +192,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                 ),
                 label: Text(isSending ? 'Opening email...' : 'Send Enquiry'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
+                  backgroundColor: context.palette.primary,
                   foregroundColor: white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(

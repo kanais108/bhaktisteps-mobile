@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'observance_service.dart';
 
@@ -31,10 +32,10 @@ class _CalendarLocationScreenState extends State<CalendarLocationScreen>{
     final cities=calendarCities.keys.where((c)=>(country=='All countries'||_country(c)==country)&&('$c ${calendarCities[c]!.$1}').toLowerCase().contains(q)).toList()..sort();
     Widget cityTile(String c)=>ListTile(
       key:ValueKey(c),
-      leading:const Icon(Icons.location_on_outlined,color:Color(0xFF25416F)),
+      leading: Icon(Icons.location_on_outlined,color:context.palette.primary),
       title:Text(c,style:const TextStyle(fontWeight:FontWeight.w700,color:Color(0xFF1E293B))),
       subtitle:Text('${_country(c)} • ${calendarCities[c]!.$2}'),
-      trailing:Icon(c==widget.selected?Icons.check_circle:Icons.chevron_right,color:const Color(0xFF25416F)),
+      trailing:Icon(c==widget.selected?Icons.check_circle:Icons.chevron_right,color:context.palette.primary),
       onTap:()=>_pick(c),
     );
     return Scaffold(

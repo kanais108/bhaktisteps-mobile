@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 
 /// A short, one-time Flutter intro; the existing native splash is unchanged.
 class DevotionalIntro extends StatefulWidget {
@@ -24,17 +25,17 @@ class _DevotionalIntroState extends State<DevotionalIntro> with SingleTickerProv
   @override void dispose(){_controller.dispose();super.dispose();}
   @override Widget build(BuildContext context){
     if(_done)return widget.child;
-    return Scaffold(backgroundColor:const Color(0xFFFFFBF4),body:SafeArea(child:AnimatedBuilder(animation:_controller,builder:(context,_){
+    return Scaffold(backgroundColor:context.palette.background,body:SafeArea(child:AnimatedBuilder(animation:_controller,builder:(context,_){
       final t=Curves.easeOutCubic.transform(_controller.value);
       return Stack(fit:StackFit.expand,children:[
         CustomPaint(painter:_CreeperPainter(t)),
         Center(child:Opacity(opacity:t,child:Transform.scale(scale:.84+.16*t,child:Column(mainAxisSize:MainAxisSize.min,children:[
           Image.asset('assets/images/bs_logo.png',width:122,height:122,fit:BoxFit.contain),
           const SizedBox(height:18),
-          const Text('Bhakti Steps',style:TextStyle(fontSize:30,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
-          const SizedBox(height:6),const Text('Every step matters',style:TextStyle(fontSize:14,color:Color(0xFF8C6B3F))),
+           Text('Bhakti Steps',style:TextStyle(fontSize:30,fontWeight:FontWeight.w800,color:context.palette.primary)),
+          const SizedBox(height:6), Text('Every step matters',style:TextStyle(fontSize:14,color:context.palette.accentInk)),
           const SizedBox(height:18),
-          Transform.scale(scale:t,child:const Icon(Icons.local_florist_rounded,color:Color(0xFFD79A4A),size:34)),
+          Transform.scale(scale:t,child: Icon(Icons.local_florist_rounded,color:context.palette.accent,size:34)),
         ])))),
       ]);
     })));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import 'native_vani_player.dart';
@@ -40,10 +41,10 @@ class _SavedVaniScreenState extends State<SavedVaniScreen>{
   void _refresh(){setState(()=>records=_load());}
   @override
   Widget build(BuildContext context)=>Scaffold(
-    backgroundColor:const Color(0xFFFFFCF6),
+    backgroundColor:context.palette.background,
     appBar:AppBar(title:const Text('My Vani'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'Refresh')]),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Your saved recordings',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
+       Text('Your saved recordings',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:context.palette.primary)),
       const SizedBox(height:8),
       const Text('Favourites and recently played audio on this device.'),
       const SizedBox(height:12),
@@ -56,7 +57,7 @@ class _SavedVaniScreenState extends State<SavedVaniScreen>{
         final rows=(snapshot.data??<_SavedRecording>[]).where((r)=>(filter=='Favourites'?r.favourite:r.lastPlayed>0||r.position>0)&&r.title.toLowerCase().contains(search)).toList();
         if(rows.isEmpty)return const Padding(padding:EdgeInsets.all(16),child:Text('No recordings here yet. Open an audio recording in Prabhupada Vani to get started.'));
         return Column(children:rows.map((r)=>Card(child:ListTile(
-          leading:Icon(r.favourite?Icons.favorite:Icons.history,color:const Color(0xFF25416F)),
+          leading:Icon(r.favourite?Icons.favorite:Icons.history,color:context.palette.primary),
           title:Text(r.title),
           subtitle:Text([
             if(r.lastPlayed>0)DateFormat('d MMM yyyy, h:mm a').format(DateTime.fromMillisecondsSinceEpoch(r.lastPlayed)),

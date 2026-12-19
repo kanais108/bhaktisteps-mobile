@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -27,11 +28,11 @@ class _ProgramAttendanceScreenState
   final Map<String, bool> attendanceMap = {};
   final Map<String, String> remarksMap = {};
 
-  static const Color background = Color(0xFFF8FAFC);
+
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+
+
+
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF64748B);
   static const Color success = Color(0xFF16A34A);
@@ -467,8 +468,8 @@ class _ProgramAttendanceScreenState
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [primary, primaryDark],
+                    gradient:  LinearGradient(
+                      colors: [context.palette.primary, context.palette.primaryDark],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -528,7 +529,7 @@ class _ProgramAttendanceScreenState
                 ),
                 Switch(
                   value: isPresent,
-                  activeColor: primary,
+                  activeColor: context.palette.primary,
                   onChanged: (value) {
                     setState(() {
                       attendanceMap[userId] = value;
@@ -551,7 +552,7 @@ class _ProgramAttendanceScreenState
                 labelText: 'Remarks',
                 hintText: 'Optional note',
                 filled: true,
-                fillColor: const Color(0xFFF8FAFF),
+                fillColor: context.palette.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
@@ -617,7 +618,7 @@ class _ProgramAttendanceScreenState
                     ? null
                     : () => submitProgramAttendance(members),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
+                  backgroundColor: context.palette.primary,
                   foregroundColor: white,
                   disabledBackgroundColor: textMuted.withValues(alpha: 0.25),
                   elevation: 0,
@@ -656,7 +657,7 @@ class _ProgramAttendanceScreenState
 
     if (selectedUser == null) {
       return Scaffold(
-        backgroundColor: background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(title: const Text('Program Attendance')),
         body: const Center(child: Text('Please log in first')),
       );
@@ -664,7 +665,7 @@ class _ProgramAttendanceScreenState
 
     if (!selectedUser.isLeader) {
       return Scaffold(
-        backgroundColor: background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(title: const Text('Program Attendance')),
         body: const Center(
           child: Padding(
@@ -694,7 +695,7 @@ class _ProgramAttendanceScreenState
     });
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Program Attendance'),
         backgroundColor: Colors.transparent,
@@ -720,17 +721,17 @@ class _ProgramAttendanceScreenState
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFEFF6FF), Color(0xFFDCEAFE)],
+                        gradient:  LinearGradient(
+                          colors: [context.palette.primarySoft, context.palette.primarySoft],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Row(
+                      child:  Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline_rounded, color: primary),
+                          Icon(Icons.info_outline_rounded, color: context.palette.primary),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -769,7 +770,7 @@ class _ProgramAttendanceScreenState
                             decoration: InputDecoration(
                               labelText: 'Select Program Batch',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFF),
+                              fillColor: context.palette.background,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -812,17 +813,17 @@ class _ProgramAttendanceScreenState
                                 vertical: 16,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFF),
+                                color: context.palette.background,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: primary.withValues(alpha: 0.10),
+                                  color: context.palette.primary.withValues(alpha: 0.10),
                                 ),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                   Icon(
                                     Icons.calendar_today_rounded,
-                                    color: primary,
+                                    color: context.palette.primary,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 12),
@@ -882,7 +883,7 @@ class _ProgramAttendanceScreenState
                                           decoration: InputDecoration(
                                             labelText: 'Select Session',
                                             filled: true,
-                                            fillColor: const Color(0xFFF8FAFF),
+                                            fillColor: context.palette.background,
                                             border: OutlineInputBorder(
                                               borderRadius:
                                                   BorderRadius.circular(16),
@@ -1029,10 +1030,10 @@ class _ProgramAttendanceScreenState
                                         TextButton(
                                           onPressed: () =>
                                               markAllPresent(allMembers),
-                                          child: const Text(
+                                          child:  Text(
                                             'All Present',
                                             style: TextStyle(
-                                              color: primary,
+                                              color: context.palette.primary,
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
@@ -1051,12 +1052,12 @@ class _ProgramAttendanceScreenState
                                     TextField(
                                       decoration: InputDecoration(
                                         hintText: 'Search members...',
-                                        prefixIcon: const Icon(
+                                        prefixIcon:  Icon(
                                           Icons.search,
-                                          color: primary,
+                                          color: context.palette.primary,
                                         ),
                                         filled: true,
-                                        fillColor: const Color(0xFFF8FAFF),
+                                        fillColor: context.palette.background,
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(
                                             16,

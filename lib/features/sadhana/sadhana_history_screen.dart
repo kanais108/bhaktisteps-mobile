@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -9,14 +10,14 @@ import '../users/user_session_provider.dart';
 class SadhanaHistoryScreen extends ConsumerWidget {
   const SadhanaHistoryScreen({super.key});
 
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color background = Color(0xFFF7F5FC);
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+  static const Color primary = Color(0xFF433878);
+  static const Color primaryDark = Color(0xFF282044);
+  static const Color primarySoft = Color(0xFFE7DFF7);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF64748B);
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color accent = Color(0xFF795022);
   static const Color green = Color(0xFF16A34A);
   static const Color teal = Color(0xFF0F766E);
   static const Color purple = Color(0xFF7C3AED);
@@ -96,7 +97,7 @@ class SadhanaHistoryScreen extends ConsumerWidget {
     final historyAsync = ref.watch(sadhanaHistoryProvider);
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Sadhana History'),
         backgroundColor: Colors.transparent,
@@ -392,7 +393,7 @@ class _SadhanaReportActions extends ConsumerWidget {
                             labelText: 'Email report to',
                             prefixIcon: const Icon(Icons.email_rounded),
                             filled: true,
-                            fillColor: const Color(0xFFF8FAFF),
+                            fillColor: context.palette.background,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
                               borderSide: BorderSide.none,
@@ -443,7 +444,7 @@ class _SadhanaReportActions extends ConsumerWidget {
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: SadhanaHistoryScreen.primary,
+                              backgroundColor: context.palette.primary,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 15),
                               shape: RoundedRectangleBorder(
@@ -512,9 +513,9 @@ class _SadhanaReportActions extends ConsumerWidget {
                               style: TextStyle(fontWeight: FontWeight.w800),
                             ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: SadhanaHistoryScreen.primary,
+                              foregroundColor: context.palette.primary,
                               side: BorderSide(
-                                color: SadhanaHistoryScreen.primary.withOpacity(
+                                color: context.palette.primary.withOpacity(
                                   0.35,
                                 ),
                               ),
@@ -548,7 +549,7 @@ class _SadhanaReportActions extends ConsumerWidget {
         color: SadhanaHistoryScreen.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: SadhanaHistoryScreen.primary.withOpacity(0.10),
+          color: context.palette.primary.withOpacity(0.10),
         ),
         boxShadow: [
           BoxShadow(
@@ -564,12 +565,12 @@ class _SadhanaReportActions extends ConsumerWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: SadhanaHistoryScreen.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child:  Icon(
               Icons.table_chart_rounded,
-              color: SadhanaHistoryScreen.primary,
+              color: context.palette.primary,
               size: 25,
             ),
           ),
@@ -601,7 +602,7 @@ class _SadhanaReportActions extends ConsumerWidget {
           ElevatedButton(
             onPressed: () => _showReportSheet(context, ref),
             style: ElevatedButton.styleFrom(
-              backgroundColor: SadhanaHistoryScreen.primary,
+              backgroundColor: context.palette.primary,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -634,7 +635,7 @@ class _ReportDateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFF8FAFF),
+      color: context.palette.background,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -644,7 +645,7 @@ class _ReportDateBox extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: SadhanaHistoryScreen.primary.withOpacity(0.10),
+              color: context.palette.primary.withOpacity(0.10),
             ),
           ),
           child: Column(
@@ -697,15 +698,15 @@ class _HistorySummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [SadhanaHistoryScreen.primary, SadhanaHistoryScreen.purple],
+        gradient:  LinearGradient(
+          colors: [context.palette.primary, SadhanaHistoryScreen.purple],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: SadhanaHistoryScreen.primary.withOpacity(0.22),
+            color: context.palette.primary.withOpacity(0.22),
             blurRadius: 24,
             offset: const Offset(0, 14),
           ),
@@ -765,7 +766,7 @@ class _HistorySummaryCard extends StatelessWidget {
                   label: 'Entries',
                   value: '$totalEntries',
                   icon: Icons.calendar_month_rounded,
-                  color: SadhanaHistoryScreen.accent,
+                  color: context.palette.accentInk,
                 ),
               ),
               const SizedBox(width: 10),
@@ -787,7 +788,7 @@ class _HistorySummaryCard extends StatelessWidget {
                   label: 'Reading',
                   value: '${totalReading}m',
                   icon: Icons.menu_book_rounded,
-                  color: SadhanaHistoryScreen.primary,
+                  color: context.palette.primary,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1021,7 +1022,7 @@ class _HistoryCard extends StatelessWidget {
                   value: '$japaRounds',
                   suffix: 'rounds',
                   icon: Icons.spa_rounded,
-                  color: SadhanaHistoryScreen.accent,
+                  color: context.palette.accentInk,
                 ),
               ),
               const SizedBox(width: 9),
@@ -1031,7 +1032,7 @@ class _HistoryCard extends StatelessWidget {
                   value: '$readingMinutes',
                   suffix: 'min',
                   icon: Icons.menu_book_rounded,
-                  color: SadhanaHistoryScreen.primary,
+                  color: context.palette.primary,
                 ),
               ),
               const SizedBox(width: 9),
@@ -1054,7 +1055,7 @@ class _HistoryCard extends StatelessWidget {
               _PracticePill(
                 label: 'Mangala Arati',
                 done: mangalaArati,
-                color: SadhanaHistoryScreen.primary,
+                color: context.palette.primary,
               ),
               _PracticePill(
                 label: 'Tulasi Puja',
@@ -1069,7 +1070,7 @@ class _HistoryCard extends StatelessWidget {
               _PracticePill(
                 label: 'Bhagavatam Class',
                 done: bhagavatamClass,
-                color: SadhanaHistoryScreen.accent,
+                color: context.palette.accentInk,
               ),
             ],
           ),
@@ -1079,10 +1080,10 @@ class _HistoryCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFF),
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: SadhanaHistoryScreen.primary.withOpacity(0.08),
+                  color: context.palette.primary.withOpacity(0.08),
                 ),
               ),
               child: Row(
@@ -1134,9 +1135,9 @@ class _DateBadge extends StatelessWidget {
         gradient: LinearGradient(
           colors: allDone
               ? const [Color(0xFF22C55E), Color(0xFF16A34A)]
-              : const [
-                  SadhanaHistoryScreen.primary,
-                  SadhanaHistoryScreen.primaryDark,
+              :  [
+                  context.palette.primary,
+                  context.palette.primaryDark,
                 ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -1290,13 +1291,13 @@ class _EmptyState extends StatelessWidget {
               ),
             ],
           ),
-          child: const Column(
+          child:  Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.history_rounded,
                 size: 58,
-                color: SadhanaHistoryScreen.primary,
+                color: context.palette.primary,
               ),
               SizedBox(height: 14),
               Text(
