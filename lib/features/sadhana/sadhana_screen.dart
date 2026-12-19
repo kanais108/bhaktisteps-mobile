@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
+import 'package:flutter/services.dart';
+import '../library/library_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../home/dashboard_provider.dart';
@@ -19,7 +22,16 @@ class SadhanaScreen extends ConsumerStatefulWidget {
 
 class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   final entryDateController = TextEditingController();
-  final japaRoundsController = TextEditingController(text: '16');
+  final japaRoundsController = TextEditingController(text: '0');
+  final targetController = TextEditingController(text: '16');
+  final before6Controller = TextEditingController();
+  final by10Controller = TextEditingController();
+  final hearingPrabhupadaController = TextEditingController();
+  final hearingGuruController = TextEditingController();
+  final hearingOtherController = TextEditingController();
+  String? wokeAt, sleptAt, serviceCategory;
+  bool? homeArati, preaching, mentorMeeting, festivalFeast, morning430, morning700, humilityService;
+  late String selectedDay;
   final readingMinutesController = TextEditingController(text: '0');
   final serviceMinutesController = TextEditingController(text: '0');
   final notesController = TextEditingController();
@@ -33,28 +45,30 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   String? todayEntryId;
   String? hydratedEntryId;
 
-  static const Color background = Color(0xFFF8FAFC);
+
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+
+
+
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color textMuted = Color(0xFF475569);
+
   static const Color green = Color(0xFF16A34A);
   static const Color pink = Color(0xFFEC4899);
-  static const Color softCard = Color(0xFFF8FAFF);
+
 
   @override
   void initState() {
     super.initState();
-    entryDateController.text = _todayIsoDate();
+    selectedDay = _todayIsoDate();
+    entryDateController.text = selectedDay;
   }
 
   @override
   void dispose() {
     entryDateController.dispose();
     japaRoundsController.dispose();
+    for(final c in [targetController,before6Controller,by10Controller,hearingPrabhupadaController,hearingGuruController,hearingOtherController]) { c.dispose(); }
     readingMinutesController.dispose();
     serviceMinutesController.dispose();
     notesController.dispose();
@@ -84,18 +98,18 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     final parsed = DateTime.tryParse(raw);
     if (parsed == null) return raw.split('T').first;
 
-    return parsed.toLocal().toIso8601String().split('T').first;
+    return raw.split('T').first;
   }
 
   void _hydrateTodayEntry(Map<String, dynamic> entry) {
     final id = entry['id']?.toString();
 
-    if (id == null || id.isEmpty || hydratedEntryId == id) {
+    if (id == null || id.isEmpty || hydratedEntryId == id || _entryDateOnly(entry['entryDate']) != selectedDay) {
       return;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || hydratedEntryId == id) return;
+      if (!mounted || hydratedEntryId == id || _entryDateOnly(entry['entryDate']) != selectedDay) return;
 
       setState(() {
         todayEntryId = id;
@@ -113,6 +127,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
           entry['serviceMinutes'],
         ).toString();
         notesController.text = entry['notes']?.toString() ?? '';
+        _hydrateEnhanced(entry);
 
         mangalaArati = _asBool(entry['mangalaArati']);
         tulasiPuja = _asBool(entry['tulasiPuja']);
@@ -125,19 +140,22 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   void _prepareForNewEntry() {
     if (hydratedEntryId == '__empty__') return;
 
+    final day = selectedDay;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || hydratedEntryId == '__empty__') return;
+      if (!mounted || selectedDay != day || hydratedEntryId == '__empty__') return;
 
       setState(() {
-        todayEntryId = null;
-        hydratedEntryId = '__empty__';
+        _resetForm(day);
       });
     });
   }
 
-  void _resetForm() {
-    entryDateController.text = _todayIsoDate();
-    japaRoundsController.text = '16';
+  void _resetForm([String? day]) {
+    selectedDay=day??_todayIsoDate();
+    entryDateController.text = selectedDay;
+    japaRoundsController.text = '0';
+    for(final c in [before6Controller,by10Controller,hearingPrabhupadaController,hearingGuruController,hearingOtherController]) { c.clear(); }
+    wokeAt=null;sleptAt=null;serviceCategory=null;homeArati=null;preaching=null;mentorMeeting=null;festivalFeast=null;morning430=null;morning700=null;humilityService=null;
     readingMinutesController.text = '0';
     serviceMinutesController.text = '0';
     notesController.clear();
@@ -160,9 +178,12 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     ref.invalidate(sadhanaStreakProvider);
 
     hydratedEntryId = null;
+    ref.invalidate(sadhanaEntryForDateProvider(selectedDay));
+    ref.invalidate(libraryMinutesProvider(selectedDay));
+    ref.invalidate(devotionalGoalsProvider(selectedDay));
 
     try {
-      await ref.read(sadhanaTodayEntryProvider.future);
+      await ref.read(sadhanaEntryForDateProvider(selectedDay).future);
     } catch (_) {}
 
     try {
@@ -180,15 +201,82 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       context: context,
       initialDate: initialDate,
       firstDate: DateTime(2024),
-      lastDate: DateTime(2100),
+      lastDate: DateTime.now(),
       helpText: 'Select Entry Date',
     );
 
     if (picked != null) {
-      setState(() {
-        entryDateController.text = picked.toIso8601String().split('T').first;
-      });
+      final day=picked.toIso8601String().split('T').first;
+      if(day==selectedDay)return;
+      setState(() { _resetForm(day); hydratedEntryId=null; });
     }
+  }
+
+  int? _optionalNumber(TextEditingController c) => c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
+  void _hydrateEnhanced(Map<String,dynamic> entry) {
+    targetController.text=entry['japaTarget']?.toString()??targetController.text;
+    before6Controller.text=entry['japaBefore6']?.toString()??'';
+    by10Controller.text=entry['japaBy10']?.toString()??'';
+    hearingPrabhupadaController.text=entry['hearingPrabhupadaMinutes']?.toString()??'';
+    hearingGuruController.text=entry['hearingGuruMinutes']?.toString()??'';
+    hearingOtherController.text=entry['hearingOtherMinutes']?.toString()??'';
+    wokeAt=entry['wokeUpAt']?.toString(); sleptAt=entry['sleptAt']?.toString();
+    serviceCategory=entry['serviceCategory']?.toString();
+    homeArati=entry['homeArati'] as bool?;
+    preaching=entry['preaching'] as bool?;mentorMeeting=entry['mentorMeeting'] as bool?;
+    festivalFeast=entry['festivalFeast'] as bool?;morning430=entry['morning430'] as bool?;
+    morning700=entry['morning700'] as bool?;humilityService=entry['humilityService'] as bool?;
+  }
+
+  String? _validationError(){
+    final total=int.tryParse(japaRoundsController.text.trim());
+    final target=int.tryParse(targetController.text.trim());
+    if(total==null||total<0||total>64)return 'Enter total rounds between 0 and 64.';
+    if(target==null||target<1||target>64)return 'Enter a daily target between 1 and 64.';
+    for(final c in [before6Controller,by10Controller]){
+      if(c.text.trim().isNotEmpty&&(_optionalNumber(c)==null||_optionalNumber(c)!<0||_optionalNumber(c)!>total))return 'Morning rounds cannot exceed total rounds.';
+    }
+    final early=_optionalNumber(before6Controller),morning=_optionalNumber(by10Controller);
+    if(early!=null&&morning!=null&&early>morning)return 'Rounds by 10 AM include rounds before 6 AM.';
+    for(final c in [readingMinutesController,serviceMinutesController,hearingPrabhupadaController,hearingGuruController,hearingOtherController]){
+      if(c.text.trim().isNotEmpty&&(_optionalNumber(c)==null||_optionalNumber(c)!<0||_optionalNumber(c)!>1440))return 'Enter minutes between 0 and 1440.';
+    }
+    return null;
+  }
+
+  Future<void> _pickTime(bool waking) async {
+    final previous=waking?wokeAt:sleptAt;
+    final parts=previous?.split(':');
+    final initial=parts!=null&&parts.length==2?TimeOfDay(hour:int.tryParse(parts[0])??5,minute:int.tryParse(parts[1])??0):TimeOfDay(hour:waking?5:22,minute:0);
+    final picked=await showTimePicker(context:context,initialTime:initial);
+    if(picked==null||!mounted)return;
+    final value='${picked.hour.toString().padLeft(2,'0')}:${picked.minute.toString().padLeft(2,'0')}';
+    setState((){if(waking){wokeAt=value;}else{sleptAt=value;}});
+  }
+
+  Widget _optionalMetric(TextEditingController controller,String label,String helper,String suffix){
+    return TextFormField(controller:controller,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
+      decoration:_inputDecoration(label:label,helperText:helper).copyWith(suffixText:suffix),onChanged:(_)=>setState((){}));
+  }
+
+  Widget _japaProgress(){
+    final rounds=(int.tryParse(japaRoundsController.text)??0).clamp(0,64);
+    final target=(int.tryParse(targetController.text)??16).clamp(1,64);
+    final progress=(rounds/target).clamp(0.0,1.0).toDouble();
+    return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.palette.primarySoft,borderRadius:BorderRadius.circular(20)),
+      child:Row(children:[
+       TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:450),builder:(context,value,_)=>SizedBox(width:70,height:70,child:Stack(alignment:Alignment.center,children:[
+         SizedBox.expand(child:CircularProgressIndicator(value:value,strokeWidth:7,backgroundColor:Colors.white,color:context.palette.primary)),
+         Text('${(value*100).round()}%',style: TextStyle(color:context.palette.primary,fontWeight:FontWeight.w800))
+       ]))),
+       const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('$rounds / $target rounds',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:textDark)),
+        Text(rounds>=target?'Daily target completed':'${target-rounds} rounds remaining',style:const TextStyle(color:textMuted))
+       ]))
+      ]));
+  }
+  Widget _goalToggle(String title,bool? value,ValueChanged<bool> changed){
+    return _practiceTile(title:title,subtitle:value==null?'Optional · not recorded':'Recorded for this date',value:value??false,activeColor:green,onChanged:changed);
   }
 
   Map<String, dynamic> _payload(String userId) {
@@ -196,6 +284,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       'userId': userId,
       'entryDate': entryDateController.text.trim(),
       'japaRounds': int.tryParse(japaRoundsController.text.trim()) ?? 0,
+      'japaTarget': int.tryParse(targetController.text.trim()),
+      'japaBefore6': _optionalNumber(before6Controller),
+      'japaBy10': _optionalNumber(by10Controller),
+      'hearingPrabhupadaMinutes': _optionalNumber(hearingPrabhupadaController),
+      'hearingGuruMinutes': _optionalNumber(hearingGuruController),
+      'hearingOtherMinutes': _optionalNumber(hearingOtherController),
+      'homeArati': homeArati,'preaching':preaching,'mentorMeeting':mentorMeeting,'festivalFeast':festivalFeast,'morning430':morning430,'morning700':morning700,'humilityService':humilityService,
+      'wokeUpAt':wokeAt,'sleptAt':sleptAt,'serviceCategory':serviceCategory,
       'mangalaArati': mangalaArati,
       'tulasiPuja': tulasiPuja,
       'guruPuja': guruPuja,
@@ -219,6 +315,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       return;
     }
 
+    final validation=_validationError();
+    if(validation!=null){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(validation)));return;}
     setState(() {
       isSubmitting = true;
     });
@@ -245,17 +343,12 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       ref.invalidate(sadhanaHistoryProvider);
       ref.invalidate(sadhanaStreakProvider);
 
-      Map<String, dynamic>? refreshedEntry;
-
-      try {
-        refreshedEntry = await ref.read(sadhanaTodayEntryProvider.future);
-      } catch (_) {
-        refreshedEntry = null;
-      }
-
+      ref.invalidate(sadhanaEntryForDateProvider(selectedDay));
+      ref.invalidate(libraryMinutesProvider(selectedDay));
+      ref.invalidate(devotionalGoalsProvider(selectedDay));
       if (!mounted) return;
 
-      final effectiveEntry = refreshedEntry ?? saved;
+      final effectiveEntry = saved;
       final effectiveId = effectiveEntry['id']?.toString() ?? savedId;
 
       setState(() {
@@ -276,6 +369,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
           effectiveEntry['serviceMinutes'],
         ).toString();
         notesController.text = effectiveEntry['notes']?.toString() ?? '';
+        _hydrateEnhanced(effectiveEntry);
 
         mangalaArati = _asBool(effectiveEntry['mangalaArati']);
         tulasiPuja = _asBool(effectiveEntry['tulasiPuja']);
@@ -338,8 +432,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFF7ED), Color(0xFFE8F7EC)],
+                  gradient:  LinearGradient(
+                    colors: [context.palette.secondarySoft, Color(0xFFE8F7EC)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -349,7 +443,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                   isUpdate
                       ? Icons.edit_note_rounded
                       : Icons.self_improvement_rounded,
-                  color: isUpdate ? green : primary,
+                  color: isUpdate ? green : context.palette.primary,
                   size: 38,
                 ),
               ),
@@ -381,14 +475,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: primarySoft,
+                  color: context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Text(
+                child:  Text(
                   'Keep going — small daily steps build lifelong spiritual strength.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: primary,
+                    color: context.palette.primary,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     height: 1.35,
@@ -402,7 +496,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
+                backgroundColor: context.palette.primary,
                 foregroundColor: white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
@@ -433,7 +527,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       labelText: label,
       helperText: helperText,
       filled: true,
-      fillColor: softCard,
+      fillColor: context.palette.background,
       suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
@@ -442,11 +536,11 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: primary.withOpacity(0.10)),
+        borderSide: BorderSide(color: context.palette.primary.withOpacity(0.10)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: primary, width: 1.3),
+        borderSide:  BorderSide(color: context.palette.primary, width: 1.3),
       ),
     );
   }
@@ -474,10 +568,15 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: ExpansionTile(
+        key: ValueKey('sadhana-$title'),
+        initiallyExpanded: title == 'Daily Entry',
+        maintainState: true,
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(top: 18, bottom: 8),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Row(
             children: [
               Container(
                 width: 44,
@@ -515,9 +614,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          ...children,
-        ],
+        children: children,
       ),
     );
   }
@@ -531,6 +628,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     return Expanded(
       child: TextFormField(
         controller: controller,
+        onChanged:(_)=>setState((){}),
+        inputFormatters:[FilteringTextInputFormatter.digitsOnly],
         keyboardType: TextInputType.number,
         textInputAction: TextInputAction.done,
         onEditingComplete: _dismissKeyboard,
@@ -551,10 +650,10 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context)?0:220),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: value ? activeColor.withOpacity(0.10) : softCard,
+        color: value ? activeColor.withOpacity(0.10) : context.palette.background,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: value ? activeColor.withOpacity(0.28) : Colors.transparent,
@@ -605,7 +704,9 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   @override
   Widget build(BuildContext context) {
     final selectedUser = ref.watch(selectedUserProvider);
-    final todayEntryAsync = ref.watch(sadhanaTodayEntryProvider);
+    final todayEntryAsync = ref.watch(sadhanaEntryForDateProvider(selectedDay));
+    final libraryMinutes=ref.watch(libraryMinutesProvider(selectedDay));
+    final goals=ref.watch(devotionalGoalsProvider(selectedDay));
     final streakAsync = ref.watch(sadhanaStreakProvider);
 
     final todayEntry = todayEntryAsync.maybeWhen(
@@ -632,14 +733,16 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     final isUpdating = todayDone;
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('My Sadhana'),
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,
         foregroundColor: textDark,
         elevation: 0,
         centerTitle: true,
         actions: [
+          if(selectedUser!=null) IconButton(tooltip:'Save Sadhana',onPressed:isSubmitting||todayEntryAsync.isLoading||todayEntryAsync.hasError||hydratedEntryId==null?null:submitForm,icon:const Icon(Icons.save_outlined)),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _refreshData,
@@ -674,13 +777,13 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           width: 72,
                           height: 72,
                           decoration: BoxDecoration(
-                            color: primarySoft,
+                            color: context.palette.primarySoft,
                             borderRadius: BorderRadius.circular(22),
                           ),
-                          child: const Icon(
+                          child:  Icon(
                             Icons.person_search_rounded,
                             size: 36,
-                            color: primary,
+                            color: context.palette.primary,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -710,7 +813,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: primary,
+                            backgroundColor: context.palette.primary,
                             foregroundColor: white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -772,14 +875,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           gradient: LinearGradient(
                             colors: todayDone
                                 ? const [Color(0xFFE8F7EC), Color(0xFFD8F5E1)]
-                                : const [Color(0xFF4F7BFF), Color(0xFF7A5AF8)],
+                                :  [context.palette.primary, context.palette.primaryDark],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
-                              color: (todayDone ? green : primary).withOpacity(
+                              color: (todayDone ? green : context.palette.primary).withOpacity(
                                 0.18,
                               ),
                               blurRadius: 24,
@@ -851,7 +954,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                     value:
                                         '$streakCount day${streakCount == 1 ? '' : 's'}',
                                     icon: Icons.local_fire_department_rounded,
-                                    iconColor: accent,
+                                    iconColor: context.palette.accentInk,
                                     background: Colors.white.withOpacity(
                                       todayDone ? 0.90 : 0.16,
                                     ),
@@ -883,8 +986,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                       const SizedBox(height: 18),
                       _sectionCard(
                         icon: Icons.calendar_month_rounded,
-                        iconBg: primarySoft,
-                        iconColor: primary,
+                        iconBg: context.palette.primarySoft,
+                        iconColor: context.palette.primary,
                         title: 'Daily Entry',
                         subtitle: isUpdating
                             ? 'Review or update today’s devotional practice.'
@@ -893,14 +996,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           TextFormField(
                             controller: entryDateController,
                             readOnly: true,
-                            onTap: _pickEntryDate,
+                            onTap: isSubmitting ? null : _pickEntryDate,
                             decoration: _inputDecoration(
                               label: 'Entry Date',
                               helperText:
                                   'Tap to choose the date for this entry',
-                              suffixIcon: const Icon(
+                              suffixIcon:  Icon(
                                 Icons.calendar_today_rounded,
-                                color: primary,
+                                color: context.palette.primary,
                               ),
                             ),
                           ),
@@ -911,18 +1014,29 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                 controller: japaRoundsController,
                                 label: 'Japa',
                                 suffix: 'rounds',
-                                helperText: 'Daily target is often 16',
+                                helperText: 'Total rounds',
                               ),
                               const SizedBox(width: 12),
                               _metricField(
                                 controller: readingMinutesController,
                                 label: 'Reading',
                                 suffix: 'min',
-                                helperText: 'Scripture reading time',
+                                helperText: 'Outside library',
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height:12),
+                          _japaProgress(),
+                          const SizedBox(height:12),
+                          _optionalMetric(targetController,'Daily chanting target','Choose your own target','rounds'),
+                          const SizedBox(height:12),
+                          ExpansionTile(key: const ValueKey('morning-chanting'),childrenPadding:const EdgeInsets.fromLTRB(2,12,2,12),tilePadding:EdgeInsets.zero,title:const Text('Morning chanting (optional)',style:TextStyle(fontWeight:FontWeight.w700)),children:[
+                            _optionalMetric(before6Controller,'Rounds before 6 AM','Early morning rounds','rounds'),
+                            const SizedBox(height:12),
+                            _optionalMetric(by10Controller,'Rounds by 10 AM','Include rounds before 6 AM','rounds'),
+                          ]),
+                          libraryMinutes.when(data:(minutes)=>ListTile(contentPadding:EdgeInsets.zero,leading: Icon(Icons.menu_book_rounded,color:context.palette.primary),title:Text('Library reading: $minutes min'),subtitle:Text('Combined: ${(_optionalNumber(readingMinutesController)??0)+minutes} min. Do not enter library minutes twice.'),trailing:const Icon(Icons.chevron_right),onTap:isSubmitting?null:() async {await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LibraryScreen()));if(mounted)ref.invalidate(libraryMinutesProvider(selectedDay));}),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Library reading could not be loaded.')),
+                          const SizedBox(height:12),
                           TextFormField(
                             controller: serviceMinutesController,
                             keyboardType: TextInputType.number,
@@ -934,12 +1048,24 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                               helperText: 'Time spent in seva today',
                             ).copyWith(suffixText: 'min'),
                           ),
+                          const SizedBox(height:12),
+                          DropdownButtonFormField<String>(key:ValueKey('service-$selectedDay-$serviceCategory'),initialValue:serviceCategory,decoration:_inputDecoration(label:'Service category',helperText:'Optional'),items:['Temple service','Preaching','Book distribution','Deity service','Congregational service','Other service'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>serviceCategory=v)),
+                          const SizedBox(height:12),
+                          ListTile(contentPadding:EdgeInsets.zero,title:Text('Woke up: ${wokeAt??"Not recorded"}'),subtitle:Text(wokeAt==null?'Optional':wokeAt!.compareTo('06:30')<0?'Before 6:30 AM':'At or after 6:30 AM'),onTap:()=>_pickTime(true),trailing:IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>wokeAt=null))),
+                          ListTile(contentPadding:EdgeInsets.zero,title:Text('Slept at: ${sleptAt??"Not recorded"}'),onTap:()=>_pickTime(false),trailing:IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>sleptAt=null))),
+                        ],
+                      ),
+                      _sectionCard(
+                        icon: Icons.hearing_rounded,iconBg:context.palette.primarySoft,iconColor:context.palette.primary,title:'Hearing',subtitle:'Optional daily lecture minutes',children:[
+                          _optionalMetric(hearingPrabhupadaController,'Srila Prabhupada','Lecture hearing','min'),const SizedBox(height:12),
+                          _optionalMetric(hearingGuruController,'Guru / prospective Guru','Lecture hearing','min'),const SizedBox(height:12),
+                          _optionalMetric(hearingOtherController,'Other ISKCON speakers','Lecture hearing','min'),
                         ],
                       ),
                       _sectionCard(
                         icon: Icons.auto_awesome_rounded,
-                        iconBg: const Color(0xFFFFF7ED),
-                        iconColor: accent,
+                        iconBg: context.palette.secondarySoft,
+                        iconColor: context.palette.accentInk,
                         title: 'Practices',
                         subtitle:
                             'Mark the devotional activities you attended today.',
@@ -949,7 +1075,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             subtitle:
                                 'Begin the day with sacred morning worship',
                             value: mangalaArati,
-                            activeColor: primary,
+                            activeColor: context.palette.primary,
                             onChanged: (value) =>
                                 setState(() => mangalaArati = value),
                           ),
@@ -975,10 +1101,36 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             subtitle:
                                 'Nourish the heart through hearing and reflection',
                             value: bhagavatamClass,
-                            activeColor: accent,
+                            activeColor: context.palette.accentInk,
                             onChanged: (value) =>
                                 setState(() => bhagavatamClass = value),
                           ),
+                          _practiceTile(title:'Home altar Arati',subtitle:homeArati==null?'Optional · not recorded':'Perform simple worship at home',value:homeArati??false,activeColor:green,onChanged:(v)=>setState(()=>homeArati=v)),
+                        ],
+                      ),
+                      _sectionCard(
+                        icon:Icons.flag_rounded,iconBg:context.palette.primarySoft,iconColor:context.palette.primary,title:'Devotional Goals',subtitle:'Record activities on the day they take place.',children:[
+                          goals.when(data:(g)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                            Text('This week: ${g['serviceMinutes']??0} / 120 service minutes'),
+                            LinearProgressIndicator(value:(((g['serviceMinutes'] as num?)??0)/120).clamp(0.0,1.0).toDouble()),
+                            const SizedBox(height:8),Text('Weekly / last 14 days / this month',style:const TextStyle(color:textMuted)),
+                            ...[
+                              ['festivalFeast','Festival / Sunday feast'],
+                              ['preaching','Preaching activity'],
+                              ['mentorMeeting','Mentee meeting'],
+                              ['morning430','4:30 AM morning programme'],
+                              ['morning700','7 AM morning programme'],
+                              ['humilityService','Humility service']
+                            ].map((item)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,leading:Icon(g[item[0]]==true?Icons.check_circle_rounded:Icons.radio_button_unchecked_rounded,color:g[item[0]]==true?green:textMuted),title:Text(item[1]),trailing:Text(g[item[0]]==true?'Recorded':'Not yet'))),
+                          ]),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Saved goal summary unavailable')),
+                          ExpansionTile(key: const ValueKey('goal-activities'),tilePadding:EdgeInsets.zero,title:const Text('Record goal activities'),children:[
+                           _goalToggle('Festival / Sunday feast (weekly)',festivalFeast,(v)=>setState(()=>festivalFeast=v)),
+                           _goalToggle('Preaching activity (fortnightly)',preaching,(v)=>setState(()=>preaching=v)),
+                           _goalToggle('Mentee meeting (fortnightly)',mentorMeeting,(v)=>setState(()=>mentorMeeting=v)),
+                           _goalToggle('Morning programme from 4:30 AM (monthly)',morning430,(v)=>setState(()=>morning430=v)),
+                           _goalToggle('Morning programme from 7 AM (monthly)',morning700,(v)=>setState(()=>morning700=v)),
+                           _goalToggle('Humility service (monthly)',humilityService,(v)=>setState(()=>humilityService=v)),
+                          ]),
                         ],
                       ),
                       _sectionCard(
@@ -1009,14 +1161,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                 ? [Colors.grey.shade400, Colors.grey.shade500]
                                 : isUpdating
                                 ? const [green, Color(0xFF15803D)]
-                                : const [primary, primaryDark],
+                                :  [context.palette.primary, context.palette.primaryDark],
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: isSubmitting
                               ? const []
                               : [
                                   BoxShadow(
-                                    color: (isUpdating ? green : primary)
+                                    color: (isUpdating ? green : context.palette.primary)
                                         .withOpacity(0.24),
                                     blurRadius: 20,
                                     offset: const Offset(0, 10),
@@ -1024,7 +1176,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                 ],
                         ),
                         child: ElevatedButton.icon(
-                          onPressed: isSubmitting ? null : submitForm,
+                          onPressed: isSubmitting || todayEntryAsync.isLoading || todayEntryAsync.hasError || hydratedEntryId==null ? null : submitForm,
                           icon: Icon(
                             isSubmitting
                                 ? Icons.hourglass_top_rounded
@@ -1066,7 +1218,9 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                   _dismissKeyboard();
 
                                   setState(() {
-                                    _resetForm();
+                                    _resetForm(selectedDay);
+                                    hydratedEntryId=null;
+                                    ref.invalidate(sadhanaEntryForDateProvider(selectedDay));
                                   });
                                 },
                           icon: const Icon(Icons.add_circle_outline_rounded),

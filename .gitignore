@@ -43,3 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android release signing - do not commit
+android/key.properties
+android/app/*.jks
+
+# Locally imported Vedabase cover artwork; confirm redistribution rights before committing.
+/assets/book_covers/*.jpg
+/assets/book_covers/sources.json
+/.cover-venv/

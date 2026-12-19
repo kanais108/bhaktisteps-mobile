@@ -5,6 +5,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/users/user_session_provider.dart';
 
+const productionApiUrl = 'https://bhaktistepsbackend-production.up.railway.app';
+const localApiUrl = 'http://127.0.0.1:3000';
+
+/// Release builds default to production; development still supports local tests.
+String resolveApiBaseUrl({required bool releaseMode, String configured = ''}) {
+  final value = configured.trim().isEmpty
+      ? (releaseMode ? productionApiUrl : localApiUrl)
+      : configured.trim();
+  final uri = Uri.tryParse(value);
+  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+      (uri.scheme != 'https' && uri.scheme != 'http') ||
+      (releaseMode && uri.scheme != 'https')) {
+    throw ArgumentError('Use a valid HTTPS API URL in release builds.');
+  }
+  return value;
+}
+
 class ApiService {
   late final Dio dio;
 
@@ -14,7 +31,10 @@ class ApiService {
   ApiService({this.onUnauthorized}) {
     dio = Dio(
       BaseOptions(
-        baseUrl: 'https://bhaktistepsbackend-production.up.railway.app',
+        baseUrl: resolveApiBaseUrl(
+          releaseMode: kReleaseMode,
+          configured: const String.fromEnvironment('API_BASE_URL'),
+        ),
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         sendTimeout: const Duration(seconds: 30),
@@ -28,8 +48,8 @@ class ApiService {
           final prefs = await SharedPreferences.getInstance();
           final token = prefs.getString('auth_token');
 
-          debugPrint('API REQUEST -> ${options.method} ${options.uri}');
-          debugPrint(
+          if (kDebugMode) debugPrint('API REQUEST -> ${options.method} ${options.uri}');
+          if (kDebugMode) debugPrint(
             'API TOKEN PRESENT -> ${token != null && token.isNotEmpty}',
           );
 
@@ -41,14 +61,14 @@ class ApiService {
         },
 
         onResponse: (response, handler) {
-          debugPrint(
+          if (kDebugMode) debugPrint(
             'API RESPONSE <- ${response.requestOptions.method} ${response.requestOptions.uri} [${response.statusCode}]',
           );
           handler.next(response);
         },
 
         onError: (error, handler) async {
-          debugPrint(
+          if (kDebugMode) debugPrint(
             'API ERROR <- ${error.requestOptions.method} ${error.requestOptions.uri} '
             '[${error.response?.statusCode}] ${error.message}',
           );

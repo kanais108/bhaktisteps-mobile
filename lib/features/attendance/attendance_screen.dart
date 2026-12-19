@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -7,15 +8,186 @@ import '../events/events_provider.dart';
 import '../users/user_session_provider.dart';
 import 'attendance_bulk_provider.dart';
 import 'attendance_provider.dart';
+import 'program_attendance_screen.dart';
 
-class AttendanceScreen extends ConsumerStatefulWidget {
+class AttendanceScreen extends StatelessWidget {
   const AttendanceScreen({super.key});
 
+  static const Color background = Color(0xFFF7F5FC);
+  static const Color white = Colors.white;
+  static const Color primary = Color(0xFF433878);
+  static const Color textDark = Color(0xFF1E293B);
+  static const Color textMuted = Color(0xFF475569);
+  static const Color green = Color(0xFF16A34A);
+  static const Color orange = Color(0xFF795022);
+
+  Widget _optionCard({
+    required BuildContext context,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.045),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(icon, color: color, size: 30),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: textDark,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: textMuted,
+                          fontSize: 13.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: textMuted,
+                  size: 17,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
-  ConsumerState<AttendanceScreen> createState() => _AttendanceScreenState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.palette.background,
+      appBar: AppBar(
+        title: const Text('Attendance'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: textDark,
+        elevation: 0,
+        centerTitle: true,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient:  LinearGradient(
+                colors: [context.palette.primarySoft, context.palette.primarySoft],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child:  Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline_rounded, color: context.palette.primary),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Choose the type of attendance you want to record.',
+                    style: TextStyle(
+                      color: textDark,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _optionCard(
+            context: context,
+            icon: Icons.school_rounded,
+            color: green,
+            title: 'Regular Program Attendance',
+            subtitle:
+                'For Bhakti Steps, weekly sessions, and recurring programs. No need to create a separate Event.',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ProgramAttendanceScreen(),
+                ),
+              );
+            },
+          ),
+          _optionCard(
+            context: context,
+            icon: Icons.event_available_rounded,
+            color: context.palette.accentInk,
+            title: 'Event Attendance',
+            subtitle:
+                'For one-time events, festivals, Sunday feast, and special programs.',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const EventAttendanceScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
+class EventAttendanceScreen extends ConsumerStatefulWidget {
+  const EventAttendanceScreen({super.key});
+
+  @override
+  ConsumerState<EventAttendanceScreen> createState() =>
+      _EventAttendanceScreenState();
+}
+
+class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
   String? selectedGroupId;
   String? selectedEventId;
   DateTime selectedDate = DateTime.now();
@@ -25,16 +197,16 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   final Map<String, bool> attendanceMap = {};
   final Map<String, String> remarksMap = {};
 
-  static const Color background = Color(0xFFF8FAFC);
+
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+
+
+
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF475569);
   static const Color success = Color(0xFF16A34A);
   static const Color successSoft = Color(0xFFE8F7EE);
-  static const Color warning = Color(0xFFF59E0B);
+  static const Color warning = Color(0xFF9A5B19);
   static const Color warningSoft = Color(0xFFFFF4E5);
   static const Color danger = Color(0xFFDC2626);
 
@@ -275,13 +447,13 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: primarySoft,
+                  color: context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(22),
                 ),
-                child: const Icon(
+                child:  Icon(
                   Icons.lock_outline_rounded,
                   size: 38,
-                  color: primary,
+                  color: context.palette.primary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -311,17 +483,17 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFDCEAFE)],
+        gradient:  LinearGradient(
+          colors: [context.palette.primarySoft, context.palette.primarySoft],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Row(
+      child:  Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded, color: primary),
+          Icon(Icons.info_outline_rounded, color: context.palette.primary),
           SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -409,8 +581,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [primary, primaryDark],
+                    gradient:  LinearGradient(
+                      colors: [context.palette.primary, context.palette.primaryDark],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -470,7 +642,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ),
                 Switch(
                   value: isPresent,
-                  activeColor: primary,
+                  activeColor: context.palette.primary,
                   onChanged: (value) {
                     setState(() {
                       attendanceMap[userId] = value;
@@ -493,7 +665,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 labelText: 'Remarks',
                 hintText: 'Optional note',
                 filled: true,
-                fillColor: const Color(0xFFF8FAFF),
+                fillColor: context.palette.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
@@ -559,7 +731,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     ? null
                     : submitBulkAttendance,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
+                  backgroundColor: context.palette.primary,
                   foregroundColor: white,
                   disabledBackgroundColor: textMuted.withValues(alpha: 0.25),
                   elevation: 0,
@@ -598,7 +770,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
     if (selectedUser == null) {
       return Scaffold(
-        backgroundColor: background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(title: const Text('Attendance')),
         body: const Center(child: Text('Please log in first')),
       );
@@ -606,7 +778,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
     if (!selectedUser.isLeader) {
       return Scaffold(
-        backgroundColor: background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(title: const Text('Attendance')),
         body: _accessDeniedView(),
       );
@@ -619,7 +791,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         : ref.watch(groupMembersProvider(selectedGroupId!));
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Attendance'),
         backgroundColor: Colors.transparent,
@@ -670,17 +842,17 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                 vertical: 16,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFF),
+                                color: context.palette.background,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: primary.withValues(alpha: 0.10),
+                                  color: context.palette.primary.withValues(alpha: 0.10),
                                 ),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                   Icon(
                                     Icons.calendar_today_rounded,
-                                    color: primary,
+                                    color: context.palette.primary,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 12),
@@ -724,7 +896,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                             decoration: InputDecoration(
                               labelText: 'Select Group',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFF),
+                              fillColor: context.palette.background,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -770,7 +942,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                 decoration: InputDecoration(
                                   labelText: 'Select Event',
                                   filled: true,
-                                  fillColor: const Color(0xFFF8FAFF),
+                                  fillColor: context.palette.background,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
@@ -891,10 +1063,10 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                         TextButton(
                                           onPressed: () =>
                                               markAllPresent(allMembers),
-                                          child: const Text(
+                                          child:  Text(
                                             'All Present',
                                             style: TextStyle(
-                                              color: primary,
+                                              color: context.palette.primary,
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
@@ -913,12 +1085,12 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                     TextField(
                                       decoration: InputDecoration(
                                         hintText: 'Search members...',
-                                        prefixIcon: const Icon(
+                                        prefixIcon:  Icon(
                                           Icons.search,
-                                          color: primary,
+                                          color: context.palette.primary,
                                         ),
                                         filled: true,
-                                        fillColor: const Color(0xFFF8FAFF),
+                                        fillColor: context.palette.background,
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(
                                             16,

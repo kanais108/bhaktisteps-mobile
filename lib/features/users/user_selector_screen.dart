@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/notifications/notification_service.dart';
@@ -35,14 +36,14 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
   String? errorText;
   String requestedEmail = '';
 
-  static const Color background = Color(0xFFFFFBF4);
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
+
+
+
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF64748B);
   static const Color white = Colors.white;
-  static const Color accent = Color(0xFFF59E0B);
-  static const Color cream = Color(0xFFFFF7ED);
+
+
 
   static const String heroAsset = 'assets/images/prabhupada_bg.png';
 
@@ -226,9 +227,9 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
       labelText: label,
       hintText: hint,
       errorText: errorText,
-      prefixIcon: Icon(icon, color: primary),
+      prefixIcon: Icon(icon, color: context.palette.primary),
       filled: true,
-      fillColor: const Color(0xFFF8FAFF),
+      fillColor: context.palette.background,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       labelStyle: const TextStyle(
         color: textMuted,
@@ -241,11 +242,11 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: primary.withValues(alpha: 0.12)),
+        borderSide: BorderSide(color: context.palette.primary.withValues(alpha: 0.12)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: primary, width: 1.4),
+        borderSide:  BorderSide(color: context.palette.primary, width: 1.4),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
@@ -269,15 +270,15 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
       height: 58,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [primary, primaryDark],
+          gradient:  LinearGradient(
+            colors: [context.palette.primary, context.palette.primaryDark],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: primary.withValues(alpha: 0.22),
+              color: context.palette.primary.withValues(alpha: 0.22),
               blurRadius: 18,
               offset: const Offset(0, 9),
             ),
@@ -349,8 +350,8 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
         errorBuilder: (_, __, ___) {
           return Container(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [primary, primaryDark],
+              gradient:  LinearGradient(
+                colors: [context.palette.primary, context.palette.primaryDark],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -392,8 +393,8 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    const Color(0xFF082F5F).withValues(alpha: 0.82),
-                    const Color(0xFF082F5F).withValues(alpha: 0.35),
+                    context.palette.primaryDark.withValues(alpha: 0.82),
+                    context.palette.primaryDark.withValues(alpha: 0.35),
                     Colors.black.withValues(alpha: 0.10),
                   ],
                 ),
@@ -409,7 +410,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
                   colors: [
                     Colors.black.withValues(alpha: 0.08),
                     Colors.transparent,
-                    const Color(0xFF082F5F).withValues(alpha: 0.70),
+                    context.palette.primaryDark.withValues(alpha: 0.70),
                   ],
                 ),
               ),
@@ -427,7 +428,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
                   children: [
                     Icon(
                       Icons.local_florist_rounded,
-                      color: accent,
+                      color: context.palette.accentInk,
                       size: compact ? 30 : 38,
                     ),
                     const SizedBox(height: 8),
@@ -448,7 +449,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: accent,
+                        color: context.palette.accentInk,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
@@ -489,7 +490,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
             child: Icon(
               Icons.temple_hindu_rounded,
               size: 150,
-              color: accent.withValues(alpha: 0.06),
+              color: context.palette.accentInk.withValues(alpha: 0.06),
             ),
           ),
           Positioned(
@@ -498,7 +499,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
             child: Icon(
               Icons.temple_hindu_rounded,
               size: 160,
-              color: accent.withValues(alpha: 0.07),
+              color: context.palette.accentInk.withValues(alpha: 0.07),
             ),
           ),
           Positioned(
@@ -507,7 +508,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
             child: Icon(
               Icons.local_florist_rounded,
               size: 48,
-              color: accent.withValues(alpha: 0.10),
+              color: context.palette.accentInk.withValues(alpha: 0.10),
             ),
           ),
           Positioned(
@@ -516,7 +517,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
             child: Icon(
               Icons.local_florist_rounded,
               size: 52,
-              color: accent.withValues(alpha: 0.10),
+              color: context.palette.accentInk.withValues(alpha: 0.10),
             ),
           ),
         ],
@@ -584,7 +585,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: primary.withValues(alpha: 0.08),
+            color: context.palette.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
@@ -628,9 +629,9 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
                     errorText = null;
                   });
                 },
-          child: const Text(
+          child:  Text(
             'Use a different email',
-            style: TextStyle(color: primary, fontWeight: FontWeight.w700),
+            style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -668,9 +669,9 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!keyboardOpen) ...[
-                const Icon(
+                 Icon(
                   Icons.local_florist_rounded,
-                  color: accent,
+                  color: context.palette.accentInk,
                   size: 22,
                 ),
                 const SizedBox(height: 10),
@@ -725,10 +726,10 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
+                      child:  Text(
                         'Create an account',
                         style: TextStyle(
-                          color: primary,
+                          color: context.palette.primary,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -768,7 +769,7 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       body: Stack(
         children: [
           _brandHero(
@@ -779,8 +780,8 @@ class _UserSelectorScreenState extends ConsumerState<UserSelectorScreen>
           Positioned.fill(
             top: heroHeight - cardTopOverlap,
             child: Container(
-              decoration: const BoxDecoration(
-                color: background,
+              decoration:  BoxDecoration(
+                color: context.palette.background,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(38)),
               ),
               child: _ornamentBackground(),
