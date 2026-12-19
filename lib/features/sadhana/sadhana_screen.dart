@@ -44,14 +44,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   String? todayEntryId;
   String? hydratedEntryId;
 
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color background = Color(0xFFFFFBF5);
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
+  static const Color primary = Color(0xFF25416F);
+  static const Color primaryDark = Color(0xFF172B4D);
   static const Color primarySoft = Color(0xFFEFF6FF);
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color textMuted = Color(0xFF475569);
+  static const Color accent = Color(0xFF9A5B19);
   static const Color green = Color(0xFF16A34A);
   static const Color pink = Color(0xFFEC4899);
   static const Color softCard = Color(0xFFF8FAFF);
