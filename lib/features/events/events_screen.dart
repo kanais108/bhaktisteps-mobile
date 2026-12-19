@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -11,13 +12,13 @@ import '../../data/models/event_model.dart';
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
-  static const Color background = Color(0xFFFFFBF5);
-  static const Color primary = Color(0xFF25416F);
-  static const Color primaryDark = Color(0xFF172B4D);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+  static const Color background = Color(0xFFF7F5FC);
+  static const Color primary = Color(0xFF433878);
+  static const Color primaryDark = Color(0xFF282044);
+  static const Color primarySoft = Color(0xFFE7DFF7);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = Color(0xFF9A5B19);
+  static const Color accent = Color(0xFF795022);
   static const Color green = Color(0xFF16A34A);
 
   @override
@@ -28,13 +29,12 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
   String query='',category='All';
   String view='Upcoming';
   bool get past=>view=='Past';
-  static const background=EventsScreen.background,primary=EventsScreen.primary;
   @override
   Widget build(BuildContext context) {
     final eventsAsync = ref.watch(eventsProvider);
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(eventsProvider.future),
         child: eventsAsync.when(
@@ -63,7 +63,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
                   expandedHeight: 116,
                   pinned: true,
                   elevation: 0,
-                  backgroundColor: primary,
+                  backgroundColor: context.palette.primary,
                   foregroundColor: Colors.white,
                   actions:[IconButton(tooltip:'Open devotional calendar',onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DevotionalCalendarScreen())),icon:const Icon(Icons.calendar_month_outlined))],
                   flexibleSpace: const FlexibleSpaceBar(
@@ -168,9 +168,9 @@ class _HeaderBackground extends StatelessWidget {
     return Stack(
       children: [
         Container(
-          decoration: const BoxDecoration(
+          decoration:  BoxDecoration(
             gradient: LinearGradient(
-              colors: [EventsScreen.primary, EventsScreen.primaryDark],
+              colors: [context.palette.primary, context.palette.primaryDark],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -285,7 +285,7 @@ class _EventCard extends StatelessWidget {
                       loadingBuilder: (context, child, progress) {
                         if (progress == null) return child;
                         return Container(
-                          color: EventsScreen.primarySoft,
+                          color: context.palette.primarySoft,
                           child: const Center(
                             child: CircularProgressIndicator(),
                           ),
@@ -330,13 +330,13 @@ class _EventCard extends StatelessWidget {
                                   children: [
                                     _Pill(
                                       label: category,
-                                      bg: EventsScreen.primarySoft,
-                                      fg: EventsScreen.primary,
+                                      bg: context.palette.primarySoft,
+                                      fg: context.palette.primary,
                                     ),
                                     _Pill(
                                       label: eventMode,
-                                      bg: const Color(0xFFFFF7ED),
-                                      fg: EventsScreen.accent,
+                                      bg: context.palette.secondarySoft,
+                                      fg: context.palette.accentInk,
                                     ),
                                     if(seriesId!=null)const _Pill(label:'Recurring',bg:Color(0xFFF3E8FF),fg:Color(0xFF581C87)),
                                     if(rsvpStatus!=null)_Pill(label:rsvpStatus=='going'?'Going':'Interested',bg:const Color(0xFFDCFCE7),fg:const Color(0xFF166534)),
@@ -385,17 +385,17 @@ class _PosterFallback extends StatelessWidget {
     return Container(
       height: 118,
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFFFF7ED)],
+          colors: [context.palette.primarySoft, context.palette.secondarySoft],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
-      child: const Center(
+      child:  Center(
         child: Icon(
           Icons.event_available_rounded,
-          color: EventsScreen.primary,
+          color: context.palette.primary,
           size: 44,
         ),
       ),
@@ -414,7 +414,7 @@ class _DateBadge extends StatelessWidget {
       width: 58,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: EventsScreen.primary,
+        color: context.palette.primary,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(

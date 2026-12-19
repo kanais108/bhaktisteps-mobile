@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -10,18 +11,18 @@ class EventDetailScreen extends ConsumerWidget {
 
   const EventDetailScreen({super.key, required this.eventId});
 
-  static const Color background = Color(0xFFFFFBF5);
-  static const Color primary = Color(0xFF25416F);
+  static const Color background = Color(0xFFF7F5FC);
+  static const Color primary = Color(0xFF433878);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = Color(0xFF9A5B19);
+  static const Color accent = Color(0xFF795022);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eventsAsync = ref.watch(eventsProvider);
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       body: eventsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _ErrorState(error: error.toString()),
@@ -45,7 +46,7 @@ class EventDetailScreen extends ConsumerWidget {
                     ? 280
                     : 150,
                 pinned: true,
-                backgroundColor: primary,
+                backgroundColor: context.palette.primary,
                 foregroundColor: Colors.white,
                 flexibleSpace: FlexibleSpaceBar(
                   titlePadding: const EdgeInsets.only(
@@ -103,9 +104,9 @@ class EventDetailScreen extends ConsumerWidget {
                           ),
                         )
                       : Container(
-                          decoration: const BoxDecoration(
+                          decoration:  BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [primary, Color(0xFF172B4D)],
+                              colors: [context.palette.primary, context.palette.primaryDark],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -147,13 +148,13 @@ class EventDetailScreen extends ConsumerWidget {
                               children: [
                                 _Pill(
                                   label: _beautify(event.category),
-                                  bg: const Color(0xFFEFF6FF),
-                                  fg: primary,
+                                  bg: context.palette.primarySoft,
+                                  fg: context.palette.primary,
                                 ),
                                 _Pill(
                                   label: _beautify(event.eventMode),
-                                  bg: const Color(0xFFFFF7ED),
-                                  fg: accent,
+                                  bg: context.palette.secondarySoft,
+                                  fg: context.palette.accentInk,
                                 ),
                                 _Pill(
                                   label: _beautify(event.attendanceMode),
@@ -239,7 +240,7 @@ class EventDetailScreen extends ConsumerWidget {
                           icon: const Icon(Icons.arrow_back_rounded),
                           label: const Text('Back to Events'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: primary,
+                            backgroundColor: context.palette.primary,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
@@ -310,7 +311,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF25416F);
+    final primary = context.palette.primary;
     const textDark = Color(0xFF1E293B);
     const textMuted = Color(0xFF475569);
 
@@ -321,7 +322,7 @@ class _InfoRow extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
+            color: context.palette.primarySoft,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Icon(icon, color: primary, size: 21),
@@ -386,7 +387,7 @@ class _NotFoundState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF5),
+      backgroundColor: context.palette.background,
       appBar: AppBar(title: const Text('Event Details')),
       body: const Center(
         child: Text(
@@ -406,7 +407,7 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF5),
+      backgroundColor: context.palette.background,
       appBar: AppBar(title: const Text('Event Details')),
       body: Center(
         child: Padding(

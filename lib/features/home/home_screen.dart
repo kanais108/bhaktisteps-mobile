@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -25,15 +26,15 @@ import '../content/content_page_screen.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  static const Color primary = AppColors.primary;
-  static const Color primaryDark = AppColors.primaryDark;
-  static const Color background = AppColors.background;
+  static const Color primary = Color(0xFF433878);
+  static const Color primaryDark = Color(0xFF282044);
+  static const Color background = Color(0xFFF7F5FC);
   static const Color cardBg = Colors.white;
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = AppColors.secondary;
+  static const Color accent = Color(0xFF795022);
   static const Color leaf = AppColors.success;
-  static const Color drawerPurple = AppColors.primary;
+  static const Color drawerPurple = Color(0xFF433878);
 
   static void showComingSoon(BuildContext context, String title) {
     ScaffoldMessenger.of(
@@ -49,9 +50,9 @@ class HomeScreen extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       drawer: const _BhaktiDrawer(),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration:  BoxDecoration(
           gradient: LinearGradient(
-            colors: [AppColors.background, Color(0xFFF8F6F1)],
+            colors: [context.palette.background, context.palette.background],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -87,9 +88,9 @@ class HomeScreen extends ConsumerWidget {
                       const _DashboardCards(),
                       const SizedBox(height: 14),
                       Card(
-                        color: const Color(0xFFFFF3DC),
+                        color: context.palette.secondarySoft,
                         child: ListTile(
-                          leading: const Icon(Icons.menu_book_rounded, color: Color(0xFF98531E)),
+                          leading:  Icon(Icons.menu_book_rounded, color: context.palette.accentInk),
                           title: const Text('Book Marathon', style: TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: const Text('Record book distribution and view progress'),
                           trailing: const Icon(Icons.chevron_right),
@@ -125,11 +126,12 @@ class _DevotionalShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p=context.palette;
     final entries = [
-      (Icons.headphones_rounded, 'Prabhupada Vani', 'Hear & remember', const Color(0xFF78350F), const Color(0xFFFFEDD5), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VaniScreen()))),
-      (Icons.calendar_month_rounded, 'Calendar', 'Festivals & events', const Color(0xFF1E3A8A), const Color(0xFFDBEAFE), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DevotionalCalendarScreen()))),
-      (Icons.self_improvement_rounded, 'My Sadhana', 'Daily practice', const Color(0xFF166534), const Color(0xFFDCFCE7), () => MainScreen.of(context)?.goToTab(AppTab.sadhana)),
-      (Icons.menu_book_rounded, 'Spiritual Library', 'Read & study', const Color(0xFF581C87), const Color(0xFFF3E8FF), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryScreen()))),
+      (Icons.headphones_rounded, 'Prabhupada Vani', 'Hear & remember', p.primary, p.primarySoft, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VaniScreen()))),
+      (Icons.calendar_month_rounded, 'Calendar', 'Festivals & events', p.primaryDark, p.secondaryTile, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DevotionalCalendarScreen()))),
+      (Icons.self_improvement_rounded, 'My Sadhana', 'Daily practice', p.primaryDark, p.practiceTile, () => MainScreen.of(context)?.goToTab(AppTab.sadhana)),
+      (Icons.menu_book_rounded, 'Spiritual Library', 'Read & study', p.primaryDark, p.readingTile, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryScreen()))),
     ];
     Widget tile(int index) {
       final e=entries[index];
@@ -187,19 +189,19 @@ class _UpcomingPreview extends StatelessWidget {
                 child:InkWell(
                   onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EventDetailScreen(eventId:e.id))),
                   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                    Container(height:80,width:double.infinity,color:AppColors.primarySoft,
-                      child:hasPoster?Image.network(poster,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.event_available_outlined,color:AppColors.primary,size:34)))
-                        :const Center(child:Icon(Icons.event_available_outlined,color:AppColors.primary,size:34))),
+                    Container(height:80,width:double.infinity,color:context.palette.primarySoft,
+                      child:hasPoster?Image.network(poster,fit:BoxFit.contain,errorBuilder:(_,__,___)=> Center(child:Icon(Icons.event_available_outlined,color:context.palette.primary,size:34)))
+                        : Center(child:Icon(Icons.event_available_outlined,color:context.palette.primary,size:34))),
                     Expanded(child:Padding(padding:const EdgeInsets.fromLTRB(12,8,12,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                       Text((e.featured?'FEATURED · ':'')+DateFormat('EEE, d MMM • h:mm a').format(e.startsAt.toLocal()),
-                        maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:e.featured?AppColors.secondary:AppColors.textSecondary,fontWeight:FontWeight.w700)),
+                        maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:e.featured?context.palette.accentInk:AppColors.textSecondary,fontWeight:FontWeight.w700)),
                       const SizedBox(height:4),
                       Expanded(child:Text(e.title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,color:AppColors.textPrimary,fontWeight:FontWeight.w800,height:1.2))),
                       Row(children:[
                         const Icon(Icons.place_outlined,color:AppColors.textSecondary,size:15),
                         const SizedBox(width:4),
                         Expanded(child:Text(e.locationName??'View programme details',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,color:AppColors.textSecondary))),
-                        const Icon(Icons.chevron_right_rounded,color:AppColors.primary,size:18),
+                         Icon(Icons.chevron_right_rounded,color:context.palette.primary,size:18),
                       ]),
                     ]))),
                   ]),
@@ -235,15 +237,15 @@ class _Header extends ConsumerWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [HomeScreen.primary, HomeScreen.primaryDark],
+                  gradient:  LinearGradient(
+                    colors: [context.palette.primary, context.palette.primaryDark],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: HomeScreen.primary.withValues(alpha: 0.25),
+                      color: context.palette.primary.withValues(alpha: 0.25),
                       blurRadius: 14,
                       offset: const Offset(0, 8),
                     ),
@@ -323,8 +325,8 @@ class _BhaktiDrawer extends ConsumerWidget {
                       width: 84,
                       height: 84,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [HomeScreen.primary, HomeScreen.primaryDark],
+                        gradient:  LinearGradient(
+                          colors: [context.palette.primary, context.palette.primaryDark],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -337,12 +339,12 @@ class _BhaktiDrawer extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                     Text(
                       'Bhakti Steps',
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
-                        color: HomeScreen.drawerPurple,
+                        color: context.palette.primary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -462,9 +464,9 @@ class _BhaktiDrawer extends ConsumerWidget {
                         icon: const Icon(Icons.logout_rounded),
                         label: const Text('Log Out'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: HomeScreen.drawerPurple,
+                          foregroundColor: context.palette.primary,
                           side: BorderSide(
-                            color: HomeScreen.drawerPurple.withValues(
+                            color: context.palette.primary.withValues(
                               alpha: 0.18,
                             ),
                           ),
@@ -516,9 +518,9 @@ class _DrawerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = selected
-        ? HomeScreen.drawerPurple.withValues(alpha: 0.10)
+        ? context.palette.primary.withValues(alpha: 0.10)
         : Colors.transparent;
-    final fg = selected ? HomeScreen.drawerPurple : const Color(0xFF6C6C6C);
+    final fg = selected ? context.palette.primary : const Color(0xFF6C6C6C);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -564,13 +566,13 @@ class _DailyBlessingCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF6E4), Color(0xFFF8E7CE)],
+        gradient:  LinearGradient(
+          colors: [context.palette.secondarySoft, context.palette.secondarySoft],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: HomeScreen.primary.withValues(alpha: 0.12)),
+        border: Border.all(color: context.palette.primary.withValues(alpha: 0.12)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -588,9 +590,9 @@ class _DailyBlessingCard extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child:  Icon(
               Icons.wb_sunny_rounded,
-              color: AppColors.secondary,
+              color: context.palette.accentInk,
             ),
           ),
           const SizedBox(width: 14),
@@ -600,10 +602,10 @@ class _DailyBlessingCard extends StatelessWidget {
               children: [
                 Text(
                   today,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.secondary,
+                    color: context.palette.accentInk,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -674,7 +676,7 @@ class _QuickActionsGrid extends ConsumerWidget {
         icon: Icons.event_note_rounded,
         title: 'Events',
         subtitle: 'View temple programs',
-        color: HomeScreen.primary,
+        color: context.palette.primary,
         onTap: () => MainScreen.of(context)?.goToTab(AppTab.events),
       ),
       if (isLeader)
@@ -689,7 +691,7 @@ class _QuickActionsGrid extends ConsumerWidget {
         icon: Icons.person_rounded,
         title: 'Profile',
         subtitle: 'View your details',
-        color: HomeScreen.accent,
+        color: context.palette.accentInk,
         onTap: () => MainScreen.of(context)?.goToTab(AppTab.profile),
       ),
     ];
@@ -865,12 +867,12 @@ class _EmptyEventsCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: const Column(
+      child:  Column(
         children: [
           Icon(
             Icons.event_busy_rounded,
             size: 42,
-            color: HomeScreen.primaryDark,
+            color: context.palette.primaryDark,
           ),
           SizedBox(height: 12),
           Text(
@@ -948,7 +950,7 @@ class _DashboardCards extends ConsumerWidget {
                     icon: Icons.self_improvement_rounded,
                     color: data.sadhanaDoneToday
                         ? HomeScreen.leaf
-                        : HomeScreen.accent,
+                        : context.palette.accentInk,
                   ),
                 ),
                 _AnimatedDashboardItem(
@@ -959,17 +961,17 @@ class _DashboardCards extends ConsumerWidget {
                         ? '1 program ahead'
                         : '${data.upcomingEvents} programs ahead',
                     icon: Icons.event_rounded,
-                    color: HomeScreen.primary,
+                    color: context.palette.primary,
                   ),
                 ),
                 if (selectedUser?.isLeader == true)
-                  const _AnimatedDashboardItem(
+                   _AnimatedDashboardItem(
                     child: _DashboardCard(
                       title: 'Attendance',
                       value: 'Track',
                       subtitle: 'Record attendance',
                       icon: Icons.fact_check_rounded,
-                      color: HomeScreen.drawerPurple,
+                      color: context.palette.primary,
                     ),
                   )
                 else
@@ -1306,7 +1308,7 @@ class _InsightCard extends StatelessWidget {
                 ),
                 _MiniChartBar(
                   heightFactor: bars[1],
-                  color: HomeScreen.primary,
+                  color: context.palette.primary,
                   label: 'Ev',
                 ),
                 _MiniChartBar(

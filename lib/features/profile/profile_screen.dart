@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../members/member_sadhana_screen.dart';
@@ -11,17 +12,19 @@ import '../users/user_session_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../users/users_provider.dart';
+import 'appearance_screen.dart';
+import '../../core/theme/appearance_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  static const Color background = Color(0xFFFFFBF5);
-  static const Color primary = Color(0xFF25416F);
-  static const Color primaryDark = Color(0xFF172B4D);
+  static const Color background = Color(0xFFF7F5FC);
+  static const Color primary = Color(0xFF433878);
+  static const Color primaryDark = Color(0xFF282044);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
   static const Color white = Colors.white;
-  static const Color accent = Color(0xFF9A5B19);
+  static const Color accent = Color(0xFF795022);
   static const Color green = Color(0xFF16A34A);
   static const Color purple = Color(0xFF7C3AED);
   static const Color pink = Color(0xFFEC4899);
@@ -60,18 +63,18 @@ class ProfileScreen extends ConsumerWidget {
         .toUpperCase();
   }
 
-  Color _roleAccentColor(String role) {
+  Color _roleAccentColor(BuildContext context, String role) {
     switch (role) {
       case 'SUPER_ADMIN':
-        return primary;
+        return context.palette.primary;
       case 'CIRCLE_LEADER':
         return green;
       case 'SECTOR_LEADER':
-        return accent;
+        return context.palette.accentInk;
       case 'SERVANT_LEADER':
         return purple;
       default:
-        return primary;
+        return context.palette.primary;
     }
   }
 
@@ -94,13 +97,13 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _actionTile({
+  Widget _actionTile(BuildContext context,{
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    Color iconBg = const Color(0xFFEFF6FF),
-    Color iconColor = primary,
+    Color? iconBg,
+    Color? iconColor,
     Color? trailingColor,
   }) {
     return Material(
@@ -116,10 +119,10 @@ class ProfileScreen extends ConsumerWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: iconBg,
+                  color: iconBg??context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(icon, color: iconColor, size: 23),
+                child: Icon(icon, color: iconColor??context.palette.primary, size: 23),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -213,7 +216,7 @@ class ProfileScreen extends ConsumerWidget {
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
+                backgroundColor: context.palette.primary,
                 foregroundColor: white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
@@ -515,6 +518,7 @@ Please describe what happened:
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedUser = ref.watch(selectedUserProvider);
+    final appearance=ref.watch(appearanceProvider);
     final todayAsync = ref.watch(sadhanaTodayProvider);
     final historyAsync = ref.watch(sadhanaHistoryProvider);
     final streakAsync = ref.watch(sadhanaStreakProvider);
@@ -535,7 +539,7 @@ Please describe what happened:
     );
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Profile'),
         backgroundColor: Colors.transparent,
@@ -564,13 +568,13 @@ Please describe what happened:
                         width: 76,
                         height: 76,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: context.palette.primarySoft,
                           borderRadius: BorderRadius.circular(24),
                         ),
-                        child: const Icon(
+                        child:  Icon(
                           Icons.person_outline_rounded,
                           size: 40,
-                          color: primary,
+                          color: context.palette.primary,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -598,7 +602,7 @@ Please describe what happened:
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: primary,
+                          backgroundColor: context.palette.primary,
                           foregroundColor: white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
@@ -632,8 +636,8 @@ Please describe what happened:
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            _roleAccentColor(selectedUser.role),
-                            primaryDark,
+                            _roleAccentColor(context, selectedUser.role),
+                            context.palette.primaryDark,
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -641,8 +645,7 @@ Please describe what happened:
                         borderRadius: BorderRadius.circular(30),
                         boxShadow: [
                           BoxShadow(
-                            color: _roleAccentColor(
-                              selectedUser.role,
+                            color: _roleAccentColor(context, selectedUser.role,
                             ).withOpacity(0.22),
                             blurRadius: 24,
                             offset: const Offset(0, 14),
@@ -715,14 +718,14 @@ Please describe what happened:
                                       message:
                                           'Soon you will be able to add a profile photo to personalize your Bhakti Steps journey.',
                                       icon: Icons.camera_alt_rounded,
-                                      color: accent,
+                                      color: context.palette.accentInk,
                                     );
                                   },
                                   child: Container(
                                     width: 34,
                                     height: 34,
                                     decoration: BoxDecoration(
-                                      color: accent,
+                                      color: context.palette.accentInk,
                                       borderRadius: BorderRadius.circular(17),
                                       border: Border.all(
                                         color: Colors.white,
@@ -811,7 +814,7 @@ Please describe what happened:
                               icon: todayDone
                                   ? Icons.check_circle_rounded
                                   : Icons.pending_actions_rounded,
-                              color: todayDone ? green : accent,
+                              color: todayDone ? green : context.palette.accentInk,
                               title: todayDone ? 'Done' : 'Pending',
                               subtitle: 'Today',
                               isLoading: todayAsync.isLoading,
@@ -825,7 +828,7 @@ Please describe what happened:
                           Expanded(
                             child: _MiniStat(
                               icon: Icons.auto_stories_rounded,
-                              color: primary,
+                              color: context.palette.primary,
                               title: '$historyCount',
                               subtitle: historyCount == 1 ? 'Entry' : 'Entries',
                               isLoading: historyAsync.isLoading,
@@ -839,7 +842,7 @@ Please describe what happened:
                           Expanded(
                             child: _MiniStat(
                               icon: Icons.local_fire_department_rounded,
-                              color: accent,
+                              color: context.palette.accentInk,
                               title: '$streakCount',
                               subtitle: streakCount == 1
                                   ? 'Day streak'
@@ -873,12 +876,19 @@ Please describe what happened:
                             ),
                           ),
                           const SizedBox(height: 14),
-                          _actionTile(
+                          _actionTile(context,
+                            icon: Icons.palette_outlined,
+                            title: 'Appearance',
+                            subtitle: '${appearance.label} · Change colour theme',
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppearanceScreen())),
+                          ),
+                          const Divider(height: 18),
+                          _actionTile(context,
                             icon: Icons.history_rounded,
                             title: 'Sadhana History',
                             subtitle: 'View your submitted daily entries',
-                            iconBg: const Color(0xFFEFF6FF),
-                            iconColor: primary,
+                            iconBg: context.palette.primarySoft,
+                            iconColor: context.palette.primary,
                             onTap: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -888,7 +898,7 @@ Please describe what happened:
                             },
                           ),
                           const Divider(height: 18),
-                          _actionTile(
+                          _actionTile(context,
                             icon: Icons.edit_outlined,
                             title: 'Edit Profile',
                             subtitle: 'Profile editing can be enabled next',
@@ -906,21 +916,21 @@ Please describe what happened:
                             },
                           ),
                           const Divider(height: 18),
-                          _actionTile(
+                          _actionTile(context,
                             icon: Icons.bug_report_outlined,
                             title: 'Report an Issue',
                             subtitle: 'Send feedback or report a problem',
-                            iconBg: const Color(0xFFFFF7ED),
-                            iconColor: accent,
+                            iconBg: context.palette.secondarySoft,
+                            iconColor: context.palette.accentInk,
                             onTap: () => _reportIssue(context, selectedUser),
                           ),
                           const Divider(height: 18),
-                          _actionTile(
+                          _actionTile(context,
                             icon: Icons.info_outline_rounded,
                             title: 'App Info',
                             subtitle: 'Bhakti Steps',
-                            iconBg: const Color(0xFFEFF6FF),
-                            iconColor: primary,
+                            iconBg: context.palette.primarySoft,
+                            iconColor: context.palette.primary,
                             onTap: () {
                               _showComingSoon(
                                 context,
@@ -928,7 +938,7 @@ Please describe what happened:
                                 message:
                                     'You are using the latest installed version of Bhakti Steps.',
                                 icon: Icons.info_outline_rounded,
-                                color: primary,
+                                color: context.palette.primary,
                               );
                             },
                           ),
@@ -967,13 +977,13 @@ Please describe what happened:
                               ),
                             ),
                             const SizedBox(height: 14),
-                            _actionTile(
+                            _actionTile(context,
                               icon: Icons.groups_rounded,
                               title: 'Members Sadhana',
                               subtitle:
                                   'View and export Sadhana reports for members',
-                              iconBg: const Color(0xFFEFF6FF),
-                              iconColor: primary,
+                              iconBg: context.palette.primarySoft,
+                              iconColor: context.palette.primary,
                               onTap: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -991,7 +1001,7 @@ Please describe what happened:
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         children: [
-                          _actionTile(
+                          _actionTile(context,
                             icon: Icons.logout_rounded,
                             title: 'Log Out',
                             subtitle: 'Sign out from this device',
@@ -1001,7 +1011,7 @@ Please describe what happened:
                             onTap: () => _confirmLogout(context, ref),
                           ),
                           const Divider(height: 18),
-                          _actionTile(
+                          _actionTile(context,
                             icon: Icons.delete_forever_rounded,
                             title: 'Delete Account',
                             subtitle:

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -12,13 +13,13 @@ import 'program_attendance_screen.dart';
 class AttendanceScreen extends StatelessWidget {
   const AttendanceScreen({super.key});
 
-  static const Color background = Color(0xFFFFFBF5);
+  static const Color background = Color(0xFFF7F5FC);
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF25416F);
+  static const Color primary = Color(0xFF433878);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
   static const Color green = Color(0xFF16A34A);
-  static const Color orange = Color(0xFF9A5B19);
+  static const Color orange = Color(0xFF795022);
 
   Widget _optionCard({
     required BuildContext context,
@@ -101,7 +102,7 @@ class AttendanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Attendance'),
         backgroundColor: Colors.transparent,
@@ -116,17 +117,17 @@ class AttendanceScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFEFF6FF), Color(0xFFDCEAFE)],
+              gradient:  LinearGradient(
+                colors: [context.palette.primarySoft, context.palette.primarySoft],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(24),
             ),
-            child: const Row(
+            child:  Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline_rounded, color: primary),
+                Icon(Icons.info_outline_rounded, color: context.palette.primary),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -160,7 +161,7 @@ class AttendanceScreen extends StatelessWidget {
           _optionCard(
             context: context,
             icon: Icons.event_available_rounded,
-            color: orange,
+            color: context.palette.accentInk,
             title: 'Event Attendance',
             subtitle:
                 'For one-time events, festivals, Sunday feast, and special programs.',
@@ -196,11 +197,11 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
   final Map<String, bool> attendanceMap = {};
   final Map<String, String> remarksMap = {};
 
-  static const Color background = Color(0xFFFFFBF5);
+
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF25416F);
-  static const Color primaryDark = Color(0xFF172B4D);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+
+
+
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
   static const Color success = Color(0xFF16A34A);
@@ -446,13 +447,13 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: primarySoft,
+                  color: context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(22),
                 ),
-                child: const Icon(
+                child:  Icon(
                   Icons.lock_outline_rounded,
                   size: 38,
-                  color: primary,
+                  color: context.palette.primary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -482,17 +483,17 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFDCEAFE)],
+        gradient:  LinearGradient(
+          colors: [context.palette.primarySoft, context.palette.primarySoft],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Row(
+      child:  Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded, color: primary),
+          Icon(Icons.info_outline_rounded, color: context.palette.primary),
           SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -580,8 +581,8 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [primary, primaryDark],
+                    gradient:  LinearGradient(
+                      colors: [context.palette.primary, context.palette.primaryDark],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -641,7 +642,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                 ),
                 Switch(
                   value: isPresent,
-                  activeColor: primary,
+                  activeColor: context.palette.primary,
                   onChanged: (value) {
                     setState(() {
                       attendanceMap[userId] = value;
@@ -664,7 +665,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                 labelText: 'Remarks',
                 hintText: 'Optional note',
                 filled: true,
-                fillColor: const Color(0xFFF8FAFF),
+                fillColor: context.palette.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
@@ -730,7 +731,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                     ? null
                     : submitBulkAttendance,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: primary,
+                  backgroundColor: context.palette.primary,
                   foregroundColor: white,
                   disabledBackgroundColor: textMuted.withValues(alpha: 0.25),
                   elevation: 0,
@@ -769,7 +770,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
 
     if (selectedUser == null) {
       return Scaffold(
-        backgroundColor: background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(title: const Text('Attendance')),
         body: const Center(child: Text('Please log in first')),
       );
@@ -777,7 +778,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
 
     if (!selectedUser.isLeader) {
       return Scaffold(
-        backgroundColor: background,
+        backgroundColor: context.palette.background,
         appBar: AppBar(title: const Text('Attendance')),
         body: _accessDeniedView(),
       );
@@ -790,7 +791,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
         : ref.watch(groupMembersProvider(selectedGroupId!));
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('Attendance'),
         backgroundColor: Colors.transparent,
@@ -841,17 +842,17 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                                 vertical: 16,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFF),
+                                color: context.palette.background,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: primary.withValues(alpha: 0.10),
+                                  color: context.palette.primary.withValues(alpha: 0.10),
                                 ),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                   Icon(
                                     Icons.calendar_today_rounded,
-                                    color: primary,
+                                    color: context.palette.primary,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 12),
@@ -895,7 +896,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                             decoration: InputDecoration(
                               labelText: 'Select Group',
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFF),
+                              fillColor: context.palette.background,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -941,7 +942,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                                 decoration: InputDecoration(
                                   labelText: 'Select Event',
                                   filled: true,
-                                  fillColor: const Color(0xFFF8FAFF),
+                                  fillColor: context.palette.background,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
@@ -1062,10 +1063,10 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                                         TextButton(
                                           onPressed: () =>
                                               markAllPresent(allMembers),
-                                          child: const Text(
+                                          child:  Text(
                                             'All Present',
                                             style: TextStyle(
-                                              color: primary,
+                                              color: context.palette.primary,
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
@@ -1084,12 +1085,12 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
                                     TextField(
                                       decoration: InputDecoration(
                                         hintText: 'Search members...',
-                                        prefixIcon: const Icon(
+                                        prefixIcon:  Icon(
                                           Icons.search,
-                                          color: primary,
+                                          color: context.palette.primary,
                                         ),
                                         filled: true,
-                                        fillColor: const Color(0xFFF8FAFF),
+                                        fillColor: context.palette.background,
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(
                                             16,

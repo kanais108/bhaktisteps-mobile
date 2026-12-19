@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/devotional_loading_card.dart';
@@ -17,7 +18,7 @@ class HomeSadhanaCard extends ConsumerWidget {
     return entry.when(
       loading:()=>const DevotionalLoadingCard(label:'Loading today’s sadhana'),
       error:(_,__)=>Card(child:ListTile(
-        leading:const Icon(Icons.self_improvement_rounded,color:AppColors.primary),
+        leading: Icon(Icons.self_improvement_rounded,color:context.palette.primary),
         title:const Text('Today’s sadhana'),
         subtitle:const Text('Unable to load your saved practice.'),
         trailing:IconButton(tooltip:'Retry',icon:const Icon(Icons.refresh),onPressed:(){
@@ -60,19 +61,19 @@ class SavedSadhanaSummary extends StatelessWidget {
     final metrics=[
       _PracticeMetric(icon:Icons.self_improvement_rounded,label:'Chanting',
         value:hasTarget?'$rounds/$target':rounds?.toString()??'—',
-        unit:'rounds',color:AppColors.secondary,progress:progress),
+        unit:'rounds',color:context.palette.accentInk,progress:progress),
       _PracticeMetric(icon:Icons.menu_book_outlined,label:'Reading',
         value:reading?.toString()??'—',unit:'min',color:AppColors.success),
       _PracticeMetric(icon:Icons.headphones_rounded,label:'Hearing',
-        value:hearing?.toString()??'—',unit:'min',color:AppColors.primary),
+        value:hearing?.toString()??'—',unit:'min',color:context.palette.primary),
     ];
     return Card(child:InkWell(
       borderRadius:BorderRadius.circular(18),
       onTap:onOpen,
       child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          const Expanded(child:Text('Today’s sadhana',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:AppColors.primary))),
-          Icon(submitted?Icons.check_circle_outline:Icons.edit_note_rounded,color:submitted?AppColors.success:AppColors.secondary,size:22),
+           Expanded(child:Text('Today’s sadhana',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:context.palette.primary))),
+          Icon(submitted?Icons.check_circle_outline:Icons.edit_note_rounded,color:submitted?AppColors.success:context.palette.accentInk,size:22),
         ]),
         const SizedBox(height:5),
         Text(submitted?'Practice recorded':'Daily entry not submitted',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:submitted?AppColors.success:AppColors.textSecondary)),
@@ -92,8 +93,8 @@ class SavedSadhanaSummary extends StatelessWidget {
         const SizedBox(height:8),
         const Divider(),
         Row(children:[
-          const Expanded(child:Text('View or update your practice',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:AppColors.primary))),
-          const Icon(Icons.chevron_right,color:AppColors.primary),
+           Expanded(child:Text('View or update your practice',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:context.palette.primary))),
+           Icon(Icons.chevron_right,color:context.palette.primary),
         ]),
       ])),
     ));

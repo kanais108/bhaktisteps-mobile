@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import '../core/constants/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,7 +60,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  static const Color primary = AppColors.primary;
+
   static const Color textMuted = AppColors.textSecondary;
 
   int index = 0;
@@ -198,7 +199,7 @@ class _MainScreenState extends State<MainScreen> {
                           duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
                           padding:const EdgeInsets.symmetric(horizontal:13,vertical:5),
                           decoration:BoxDecoration(
-                            color:selected?AppColors.primarySoft:Colors.transparent,
+                            color:selected?context.palette.primarySoft:Colors.transparent,
                             borderRadius:BorderRadius.circular(18),
                           ),
                           child:Icon(_iconForTab(tab,selected),color:selected?primary:textMuted,size:24),

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import '../library/library_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,17 +45,17 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   String? todayEntryId;
   String? hydratedEntryId;
 
-  static const Color background = Color(0xFFFFFBF5);
+
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF25416F);
-  static const Color primaryDark = Color(0xFF172B4D);
-  static const Color primarySoft = Color(0xFFEFF6FF);
+
+
+
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = Color(0xFF9A5B19);
+
   static const Color green = Color(0xFF16A34A);
   static const Color pink = Color(0xFFEC4899);
-  static const Color softCard = Color(0xFFF8FAFF);
+
 
   @override
   void initState() {
@@ -262,11 +263,11 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     final rounds=(int.tryParse(japaRoundsController.text)??0).clamp(0,64);
     final target=(int.tryParse(targetController.text)??16).clamp(1,64);
     final progress=(rounds/target).clamp(0.0,1.0).toDouble();
-    return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:primarySoft,borderRadius:BorderRadius.circular(20)),
+    return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.palette.primarySoft,borderRadius:BorderRadius.circular(20)),
       child:Row(children:[
        TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:450),builder:(context,value,_)=>SizedBox(width:70,height:70,child:Stack(alignment:Alignment.center,children:[
-         SizedBox.expand(child:CircularProgressIndicator(value:value,strokeWidth:7,backgroundColor:Colors.white,color:primary)),
-         Text('${(value*100).round()}%',style:const TextStyle(color:primary,fontWeight:FontWeight.w800))
+         SizedBox.expand(child:CircularProgressIndicator(value:value,strokeWidth:7,backgroundColor:Colors.white,color:context.palette.primary)),
+         Text('${(value*100).round()}%',style: TextStyle(color:context.palette.primary,fontWeight:FontWeight.w800))
        ]))),
        const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('$rounds / $target rounds',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:textDark)),
@@ -431,8 +432,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFF7ED), Color(0xFFE8F7EC)],
+                  gradient:  LinearGradient(
+                    colors: [context.palette.secondarySoft, Color(0xFFE8F7EC)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -442,7 +443,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                   isUpdate
                       ? Icons.edit_note_rounded
                       : Icons.self_improvement_rounded,
-                  color: isUpdate ? green : primary,
+                  color: isUpdate ? green : context.palette.primary,
                   size: 38,
                 ),
               ),
@@ -474,14 +475,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: primarySoft,
+                  color: context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Text(
+                child:  Text(
                   'Keep going — small daily steps build lifelong spiritual strength.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: primary,
+                    color: context.palette.primary,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     height: 1.35,
@@ -495,7 +496,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
+                backgroundColor: context.palette.primary,
                 foregroundColor: white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
@@ -526,7 +527,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       labelText: label,
       helperText: helperText,
       filled: true,
-      fillColor: softCard,
+      fillColor: context.palette.background,
       suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
@@ -535,11 +536,11 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: primary.withOpacity(0.10)),
+        borderSide: BorderSide(color: context.palette.primary.withOpacity(0.10)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: primary, width: 1.3),
+        borderSide:  BorderSide(color: context.palette.primary, width: 1.3),
       ),
     );
   }
@@ -652,7 +653,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
       duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context)?0:220),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: value ? activeColor.withOpacity(0.10) : softCard,
+        color: value ? activeColor.withOpacity(0.10) : context.palette.background,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: value ? activeColor.withOpacity(0.28) : Colors.transparent,
@@ -732,7 +733,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     final isUpdating = todayDone;
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: const Text('My Sadhana'),
         systemOverlayStyle: SystemUiOverlayStyle.dark,
@@ -776,13 +777,13 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           width: 72,
                           height: 72,
                           decoration: BoxDecoration(
-                            color: primarySoft,
+                            color: context.palette.primarySoft,
                             borderRadius: BorderRadius.circular(22),
                           ),
-                          child: const Icon(
+                          child:  Icon(
                             Icons.person_search_rounded,
                             size: 36,
-                            color: primary,
+                            color: context.palette.primary,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -812,7 +813,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: primary,
+                            backgroundColor: context.palette.primary,
                             foregroundColor: white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -874,14 +875,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           gradient: LinearGradient(
                             colors: todayDone
                                 ? const [Color(0xFFE8F7EC), Color(0xFFD8F5E1)]
-                                : const [Color(0xFF4F7BFF), Color(0xFF7A5AF8)],
+                                :  [context.palette.primary, context.palette.primaryDark],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
-                              color: (todayDone ? green : primary).withOpacity(
+                              color: (todayDone ? green : context.palette.primary).withOpacity(
                                 0.18,
                               ),
                               blurRadius: 24,
@@ -953,7 +954,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                     value:
                                         '$streakCount day${streakCount == 1 ? '' : 's'}',
                                     icon: Icons.local_fire_department_rounded,
-                                    iconColor: accent,
+                                    iconColor: context.palette.accentInk,
                                     background: Colors.white.withOpacity(
                                       todayDone ? 0.90 : 0.16,
                                     ),
@@ -985,8 +986,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                       const SizedBox(height: 18),
                       _sectionCard(
                         icon: Icons.calendar_month_rounded,
-                        iconBg: primarySoft,
-                        iconColor: primary,
+                        iconBg: context.palette.primarySoft,
+                        iconColor: context.palette.primary,
                         title: 'Daily Entry',
                         subtitle: isUpdating
                             ? 'Review or update today’s devotional practice.'
@@ -1000,9 +1001,9 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                               label: 'Entry Date',
                               helperText:
                                   'Tap to choose the date for this entry',
-                              suffixIcon: const Icon(
+                              suffixIcon:  Icon(
                                 Icons.calendar_today_rounded,
-                                color: primary,
+                                color: context.palette.primary,
                               ),
                             ),
                           ),
@@ -1034,7 +1035,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             const SizedBox(height:12),
                             _optionalMetric(by10Controller,'Rounds by 10 AM','Include rounds before 6 AM','rounds'),
                           ]),
-                          libraryMinutes.when(data:(minutes)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_rounded,color:primary),title:Text('Library reading: $minutes min'),subtitle:Text('Combined: ${(_optionalNumber(readingMinutesController)??0)+minutes} min. Do not enter library minutes twice.'),trailing:const Icon(Icons.chevron_right),onTap:isSubmitting?null:() async {await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LibraryScreen()));if(mounted)ref.invalidate(libraryMinutesProvider(selectedDay));}),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Library reading could not be loaded.')),
+                          libraryMinutes.when(data:(minutes)=>ListTile(contentPadding:EdgeInsets.zero,leading: Icon(Icons.menu_book_rounded,color:context.palette.primary),title:Text('Library reading: $minutes min'),subtitle:Text('Combined: ${(_optionalNumber(readingMinutesController)??0)+minutes} min. Do not enter library minutes twice.'),trailing:const Icon(Icons.chevron_right),onTap:isSubmitting?null:() async {await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LibraryScreen()));if(mounted)ref.invalidate(libraryMinutesProvider(selectedDay));}),loading:()=>const LinearProgressIndicator(),error:(_,_)=>const Text('Library reading could not be loaded.')),
                           const SizedBox(height:12),
                           TextFormField(
                             controller: serviceMinutesController,
@@ -1055,7 +1056,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                         ],
                       ),
                       _sectionCard(
-                        icon: Icons.hearing_rounded,iconBg:primarySoft,iconColor:primary,title:'Hearing',subtitle:'Optional daily lecture minutes',children:[
+                        icon: Icons.hearing_rounded,iconBg:context.palette.primarySoft,iconColor:context.palette.primary,title:'Hearing',subtitle:'Optional daily lecture minutes',children:[
                           _optionalMetric(hearingPrabhupadaController,'Srila Prabhupada','Lecture hearing','min'),const SizedBox(height:12),
                           _optionalMetric(hearingGuruController,'Guru / prospective Guru','Lecture hearing','min'),const SizedBox(height:12),
                           _optionalMetric(hearingOtherController,'Other ISKCON speakers','Lecture hearing','min'),
@@ -1063,8 +1064,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                       ),
                       _sectionCard(
                         icon: Icons.auto_awesome_rounded,
-                        iconBg: const Color(0xFFFFF7ED),
-                        iconColor: accent,
+                        iconBg: context.palette.secondarySoft,
+                        iconColor: context.palette.accentInk,
                         title: 'Practices',
                         subtitle:
                             'Mark the devotional activities you attended today.',
@@ -1074,7 +1075,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             subtitle:
                                 'Begin the day with sacred morning worship',
                             value: mangalaArati,
-                            activeColor: primary,
+                            activeColor: context.palette.primary,
                             onChanged: (value) =>
                                 setState(() => mangalaArati = value),
                           ),
@@ -1100,7 +1101,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             subtitle:
                                 'Nourish the heart through hearing and reflection',
                             value: bhagavatamClass,
-                            activeColor: accent,
+                            activeColor: context.palette.accentInk,
                             onChanged: (value) =>
                                 setState(() => bhagavatamClass = value),
                           ),
@@ -1108,7 +1109,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                         ],
                       ),
                       _sectionCard(
-                        icon:Icons.flag_rounded,iconBg:primarySoft,iconColor:primary,title:'Devotional Goals',subtitle:'Record activities on the day they take place.',children:[
+                        icon:Icons.flag_rounded,iconBg:context.palette.primarySoft,iconColor:context.palette.primary,title:'Devotional Goals',subtitle:'Record activities on the day they take place.',children:[
                           goals.when(data:(g)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                             Text('This week: ${g['serviceMinutes']??0} / 120 service minutes'),
                             LinearProgressIndicator(value:(((g['serviceMinutes'] as num?)??0)/120).clamp(0.0,1.0).toDouble()),
@@ -1160,14 +1161,14 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                                 ? [Colors.grey.shade400, Colors.grey.shade500]
                                 : isUpdating
                                 ? const [green, Color(0xFF15803D)]
-                                : const [primary, primaryDark],
+                                :  [context.palette.primary, context.palette.primaryDark],
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: isSubmitting
                               ? const []
                               : [
                                   BoxShadow(
-                                    color: (isUpdating ? green : primary)
+                                    color: (isUpdating ? green : context.palette.primary)
                                         .withOpacity(0.24),
                                     blurRadius: 20,
                                     offset: const Offset(0, 10),
