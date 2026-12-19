@@ -14,12 +14,16 @@ class EventsService {
 
     final Response response = await apiService.dio.get('/events');
 
-    debugPrint('EventsService.getEvents() raw data: ${response.data}');
+    debugPrint('EventsService.getEvents() response received');
 
     final List data = response.data as List;
     return data
         .map((item) => EventModel.fromJson(item as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<void> setRsvp(String eventId,String status)async{
+    await apiService.dio.patch('/events/$eventId/rsvp',data:{'status':status});
   }
 
   Future<EventModel> createEvent(Map<String, dynamic> data) async {
