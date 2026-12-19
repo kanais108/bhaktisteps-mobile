@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:intl/intl.dart';
@@ -15,7 +15,8 @@ class _Reminder {
 class CalendarRemindersScreen extends StatefulWidget{
   final String? city;
   final List<EventModel> events;
-  const CalendarRemindersScreen({super.key,required this.city,required this.events});
+  final bool eventsAvailable;
+  const CalendarRemindersScreen({super.key,required this.city,required this.events,required this.eventsAvailable});
   @override
   State<CalendarRemindersScreen> createState()=>_CalendarRemindersScreenState();
 }
@@ -26,7 +27,7 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
   String status='';
   int pending=0;
   @override
-  void initState(){super.initState();_readPending();}
+  void initState(){super.initState();programmes=widget.eventsAvailable;_readPending();}
   Future<void> _init()async{
     if(kIsWeb||!(defaultTargetPlatform==TargetPlatform.android||defaultTargetPlatform==TargetPlatform.iOS))throw UnsupportedError('Mobile notifications only');
     await plugin.initialize(settings:const InitializationSettings(
@@ -69,8 +70,9 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
         if(festivals&&city!=null){
           final localNow=tz.TZDateTime.from(now,zone);
           final localEnd=tz.TZDateTime.from(until,zone);
+          if(localNow.year<2026||localNow.year>2027)throw StateError('Published observances are not available for this year.');
           final all=[...await loadObservances(city,localNow.year)];
-          if(localEnd.year!=localNow.year)all.addAll(await loadObservances(city,localEnd.year));
+          if(localEnd.year!=localNow.year&&localEnd.year<=2027)all.addAll(await loadObservances(city,localEnd.year));
           for(final o in all){
             final localDay=tz.TZDateTime(zone,o.day.year,o.day.month,o.day.day);
             if(localDay.isBefore(tz.TZDateTime(zone,localNow.year,localNow.month,localNow.day))||localDay.isAfter(until))continue;
@@ -82,7 +84,7 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
             }
           }
         }
-        if(programmes){
+        if(programmes&&widget.eventsAvailable){
           for(final e in widget.events.where((e)=>e.isActive&&e.groupId==null)){
             final when=tz.TZDateTime.from(e.startsAt.toUtc().subtract(const Duration(hours:1)),utc);
             if(when.isAfter(now)&&when.isBefore(until)){
@@ -93,7 +95,10 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
         rows.sort((a,b)=>a.at.compareTo(b.at));
         final unique=<_Reminder>[],seen=<String>{};
         for(final r in rows){if(seen.add('${r.at.millisecondsSinceEpoch}|${r.title}|${r.body}'))unique.add(r);}
-        final chosen=unique.take(limit).toList();
+        final existing=await plugin.pendingNotificationRequests();
+        final other=existing.where((r)=>r.id<base||r.id>=base+limit).length;
+        final available=defaultTargetPlatform==TargetPlatform.iOS?(60-other).clamp(0,limit).toInt():limit;
+        final chosen=unique.take(available).toList();
         // Only replace existing reminders after all selected feeds have loaded successfully.
         await _clear();
         for(var i=0;i<chosen.length;i++){
@@ -121,9 +126,9 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
       const SizedBox(height:8),
       Text(widget.city??'Select a Vaishnava calendar city first.'),
       SwitchListTile(title:const Text('Vaishnava observances'),subtitle:const Text('Previous evening at 6 PM, or 15 minutes before published timed observances.'),value:festivals&&widget.city!=null,onChanged:busy||widget.city==null?null:(v)=>setState(()=>festivals=v)),
-      SwitchListTile(title:const Text('Congregation programmes'),subtitle:const Text('One hour before public congregation events.'),value:programmes,onChanged:busy?null:(v)=>setState(()=>programmes=v)),
+      SwitchListTile(title:const Text('Congregation programmes'),subtitle:Text(widget.eventsAvailable?'One hour before congregation events without a group assignment.':'Programmes could not be loaded. Return to the calendar and retry.'),value:programmes,onChanged:busy||!widget.eventsAvailable?null:(v)=>setState(()=>programmes=v)),
       const SizedBox(height:10),
-      FilledButton.icon(onPressed:busy?null:()=>_apply(),icon:const Icon(Icons.notifications_active_outlined),label:const Text('Schedule next 30 days')),
+      FilledButton.icon(onPressed:busy||(!(festivals&&widget.city!=null)&&!programmes)?null:()=>_apply(),icon:const Icon(Icons.notifications_active_outlined),label:const Text('Schedule next 30 days')),
       OutlinedButton(onPressed:busy?null:()=>_apply(clearOnly:true),child:const Text('Clear calendar reminders')),
       if(busy)const LinearProgressIndicator(),
       Text('$pending pending calendar reminders',style:const TextStyle(fontWeight:FontWeight.w700)),
