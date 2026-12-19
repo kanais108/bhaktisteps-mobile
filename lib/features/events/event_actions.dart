@@ -93,7 +93,7 @@ class _EventActionsState extends ConsumerState<EventActions>{
         const Text('An RSVP indicates interest or intention; actual attendance is recorded separately.',style:TextStyle(fontSize:12,color:Color(0xFF475569))),
         const Divider(height:26),
       ],
-      if(upcoming&&safeMeeting&&(e.eventMode=='online'||e.eventMode=='hybrid'))
+      if(upcoming&&meeting!=null&&safeMeeting&&(e.eventMode=='online'||e.eventMode=='hybrid'))
         SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>open(meeting),icon:const Icon(Icons.video_call_outlined),label:const Text('Join online programme'))),
       Wrap(spacing:8,runSpacing:8,children:[
         if(e.locationName?.trim().isNotEmpty==true&&e.eventMode!='online')
