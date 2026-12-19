@@ -1,55 +1,132 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../events/events_provider.dart';
 import '../events/event_detail_screen.dart';
+import '../../data/models/event_model.dart';
+import 'observance_service.dart';
 
 class DevotionalCalendarScreen extends ConsumerStatefulWidget {
- const DevotionalCalendarScreen({super.key});
- @override ConsumerState<DevotionalCalendarScreen> createState()=>_CalendarState();
+  const DevotionalCalendarScreen({super.key});
+  @override
+  ConsumerState<DevotionalCalendarScreen> createState()=>_CalendarState();
 }
 class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
- DateTime selected=DateTime.now();
- late DateTime month=DateTime(selected.year,selected.month);
- String filter='All';
- bool sameDay(DateTime a,DateTime b)=>a.year==b.year&&a.month==b.month&&a.day==b.day;
- @override Widget build(BuildContext context){
-  final result=ref.watch(eventsProvider);
-  final first=DateTime(month.year,month.month,1);
-  final count=DateTime(month.year,month.month+1,0).day;
-  final offset=first.weekday-1;
-  return Scaffold(backgroundColor:const Color(0xFFFFFCF6),appBar:AppBar(title:const Text('Devotional Calendar'),actions:[IconButton(tooltip:'Refresh',onPressed:()=>ref.invalidate(eventsProvider),icon:const Icon(Icons.refresh))]),body:result.when(
-   loading:()=>const Center(child:CircularProgressIndicator()),
-   error:(_,__)=>Center(child:TextButton(onPressed:()=>ref.invalidate(eventsProvider),child:const Text('Unable to load events. Retry'))),
-   data:(events){
-    final visible=events.where((e)=>e.isActive&&(filter=='All'||(filter=='My Group'?e.groupId!=null:e.groupId==null))).toList()..sort((a,b)=>a.startsAt.compareTo(b.startsAt));
-    bool onDay(DateTime day,DateTime start,DateTime end){final next=DateTime(day.year,day.month,day.day+1);return start.toLocal().isBefore(next)&&end.toLocal().isAfter(DateTime(day.year,day.month,day.day));}
-    final daily=visible.where((e)=>onDay(selected,e.startsAt,e.endsAt)).toList();
-    return ListView(padding:const EdgeInsets.all(16),children:[
-     const Text('Congregation & group programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:Color(0xFF25416F))),
-     const Text('Events shown in your device time zone.'),
-     const SizedBox(height:12),
-     Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-      Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-       IconButton(tooltip:'Previous month',onPressed:()=>setState((){month=DateTime(month.year,month.month-1);selected=month;}),icon:const Icon(Icons.chevron_left)),
-       Text(DateFormat('MMMM yyyy').format(month),style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18)),
-       IconButton(tooltip:'Next month',onPressed:()=>setState((){month=DateTime(month.year,month.month+1);selected=month;}),icon:const Icon(Icons.chevron_right)),
-      ]),
-      Row(children:['M','T','W','T','F','S','S'].map((d)=>Expanded(child:Center(child:Text(d,style:const TextStyle(color:Color(0xFF475569),fontWeight:FontWeight.w700))))).toList()),
-      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7),itemCount:offset+count,itemBuilder:(context,i){
-       if(i<offset)return const SizedBox.shrink();
-       final day=DateTime(month.year,month.month,i-offset+1);
-       final active=sameDay(day,selected);
-       final marked=visible.any((e)=>onDay(day,e.startsAt,e.endsAt));
-       return InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text('${day.day}',style:TextStyle(color:active?Colors.white:const Color(0xFF1E293B),fontWeight:FontWeight.w600)),if(marked)Icon(Icons.circle,size:6,color:active?Colors.white:const Color(0xFFAD752F))])));
+  DateTime selected=DateTime.now();
+  late DateTime month=DateTime(selected.year,selected.month);
+  String filter='All';
+  String? city;
+  Future<List<Observance>>? observances;
+
+  @override
+  void initState(){super.initState();_restoreCity();}
+  Future<void> _restoreCity()async{
+    final p=await SharedPreferences.getInstance();
+    final saved=p.getString('devotional.calendar.city');
+    if(!mounted||city!=null||!calendarCities.containsKey(saved))return;
+    setState((){city=saved;observances=loadObservances(saved!,month.year);});
+  }
+  Future<void> _chooseCity(String? value)async{
+    if(value==null)return;
+    setState((){city=value;observances=loadObservances(value,month.year);});
+    final p=await SharedPreferences.getInstance();
+    await p.setString('devotional.calendar.city',value);
+  }
+  void _changeMonth(int delta){
+    final next=DateTime(month.year,month.month+delta);
+    setState((){
+      if(next.year!=month.year&&city!=null)observances=loadObservances(city!,next.year);
+      month=next;selected=next;
+    });
+  }
+  void _refresh(){
+    ref.invalidate(eventsProvider);
+    if(city!=null)setState(()=>observances=loadObservances(city!,month.year,refresh:true));
+  }
+  bool sameDay(DateTime a,DateTime b)=>a.year==b.year&&a.month==b.month&&a.day==b.day;
+  bool onDay(DateTime day,DateTime start,DateTime end){
+    final next=DateTime(day.year,day.month,day.day+1);
+    return start.toLocal().isBefore(next)&&end.toLocal().isAfter(DateTime(day.year,day.month,day.day));
+  }
+
+  @override
+  Widget build(BuildContext context){
+    final events=ref.watch(eventsProvider);
+    final first=DateTime(month.year,month.month,1);
+    final count=DateTime(month.year,month.month+1,0).day;
+    final offset=first.weekday-1;
+    return Scaffold(
+      backgroundColor:const Color(0xFFFFFCF6),
+      appBar:AppBar(title:const Text('Devotional Calendar'),actions:[IconButton(tooltip:'Refresh',onPressed:_refresh,icon:const Icon(Icons.refresh))]),
+      body:FutureBuilder<List<Observance>>(future:observances,builder:(context,snapshot){
+        final allEvents=events.asData?.value??<EventModel>[];
+        final visible=allEvents.where((e)=>e.isActive&&(filter=='All'||(filter=='My Group'&&e.groupId!=null)||(filter=='Local'&&e.groupId==null))).toList()..sort((a,b)=>a.startsAt.compareTo(b.startsAt));
+        final showVani=filter=='All'||filter=='Vaishnava';
+        final festivalList=showVani&&snapshot.connectionState==ConnectionState.done&&!snapshot.hasError?(snapshot.data??<Observance>[]):<Observance>[];
+        final daily=visible.where((e)=>onDay(selected,e.startsAt,e.endsAt)).toList();
+        final dailyVani=festivalList.where((e)=>sameDay(selected,e.day)).toList();
+        return ListView(padding:const EdgeInsets.all(16),children:[
+          const Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
+          const SizedBox(height:10),
+          DropdownButtonFormField<String>(
+            initialValue:city,
+            isExpanded:true,
+            decoration:const InputDecoration(labelText:'Vaishnava calendar location',prefixIcon:Icon(Icons.location_on_outlined)),
+            items:calendarCities.keys.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),
+            onChanged:_chooseCity,
+          ),
+          const Padding(padding:EdgeInsets.symmetric(vertical:8),child:Text('Observances use the selected city time. Congregation programmes use your device time.')),
+          if(city==null)const Text('Select a city to view Vaishnava observances.'),
+          if(city!=null&&(month.year<2026||month.year>2027))const Text('Published observance files are available for 2026 and 2027 only.'),
+          if(snapshot.connectionState==ConnectionState.waiting)const LinearProgressIndicator(),
+          if(snapshot.hasError)TextButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:const Text('Could not load Vaishnava calendar. Retry')),
+          if(events.isLoading)const LinearProgressIndicator(),
+          if(events.hasError)TextButton(onPressed:()=>ref.invalidate(eventsProvider),child:const Text('Could not load congregation programmes. Retry')),
+          Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+            Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+              IconButton(tooltip:'Previous month',onPressed:()=>_changeMonth(-1),icon:const Icon(Icons.chevron_left)),
+              Flexible(child:Text(DateFormat('MMMM yyyy').format(month),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:18))),
+              IconButton(tooltip:'Next month',onPressed:()=>_changeMonth(1),icon:const Icon(Icons.chevron_right)),
+            ]),
+            Row(children:['M','T','W','T','F','S','S'].map((d)=>Expanded(child:Center(child:Text(d,style:const TextStyle(color:Color(0xFF475569),fontWeight:FontWeight.w700))))).toList()),
+            GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7),itemCount:offset+count,itemBuilder:(context,i){
+              if(i<offset)return const SizedBox.shrink();
+              final day=DateTime(month.year,month.month,i-offset+1);
+              final active=sameDay(day,selected);
+              final local=visible.any((e)=>onDay(day,e.startsAt,e.endsAt));
+              final festival=festivalList.any((e)=>sameDay(day,e.day));
+              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+                Text('${day.day}',style:TextStyle(color:active?Colors.white:const Color(0xFF1E293B),fontWeight:FontWeight.w600)),
+                Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                  if(local)Icon(Icons.circle,size:6,color:active?Colors.white:const Color(0xFF2563EB)),
+                  if(festival)Icon(Icons.circle,size:6,color:active?const Color(0xFFFDE68A):const Color(0xFFB45309)),
+                ]),
+              ]))));
+            }),
+          ]))),
+          const SizedBox(height:10),
+          const Wrap(spacing:12,children:[Text('● Programmes',style:TextStyle(color:Color(0xFF1D4ED8),fontWeight:FontWeight.w600)),Text('● Vaishnava',style:TextStyle(color:Color(0xFF92400E),fontWeight:FontWeight.w600))]),
+          Wrap(spacing:8,children:['All','Vaishnava','Local','My Group'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
+          const SizedBox(height:12),
+          Text(DateFormat('EEEE, d MMMM').format(selected),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+          if(daily.isEmpty&&dailyVani.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('No loaded events for this day.')),
+          ...dailyVani.map((e)=>Card(child:ListTile(
+            leading:const Icon(Icons.wb_sunny_outlined,color:Color(0xFFB45309)),
+            title:Text(e.title),
+            subtitle:Text([if(e.time.isNotEmpty)e.time,city??'',if(e.description.isNotEmpty)e.description].join('\n')),
+            isThreeLine:e.description.isNotEmpty,
+          ))),
+          ...daily.map((e)=>Card(child:ListTile(
+            leading:Icon(e.groupId==null?Icons.event:Icons.groups,color:const Color(0xFF25416F)),
+            title:Text(e.title),
+            subtitle:Text('${DateFormat('d MMM, HH:mm').format(e.startsAt.toLocal())} – ${DateFormat('d MMM, HH:mm').format(e.endsAt.toLocal())}\n${e.locationName??''}'),
+            trailing:const Icon(Icons.chevron_right),
+            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>EventDetailScreen(eventId:e.id))),
+          ))),
+          const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('Vaishnava data: VaisnavaCalendar.info (Gcal 11). Confirm fasting and breaking-fast times with your local temple.',style:TextStyle(fontSize:12,color:Color(0xFF475569)))),
+        ]);
       }),
-     ]))),
-     Wrap(spacing:8,children:['All','Local','My Group'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
-     const SizedBox(height:12),Text(DateFormat('EEEE, d MMMM').format(selected),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-     if(daily.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('No scheduled programmes for this day.')),
-     ...daily.map((e)=>Card(child:ListTile(leading:Icon(e.groupId==null?Icons.event:Icons.groups,color:const Color(0xFF25416F)),title:Text(e.title),subtitle:Text('${DateFormat('d MMM, HH:mm').format(e.startsAt.toLocal())} – ${DateFormat('d MMM, HH:mm').format(e.endsAt.toLocal())}\n${e.locationName??''}'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>EventDetailScreen(eventId:e.id)))))),
-     const SizedBox(height:16),const Card(child:ListTile(leading:Icon(Icons.info_outline),title:Text('Vaishnava observances'),subtitle:Text('Location-specific Ekadashi and Parana calculations are not yet connected. No unverified dates are shown.'))),
-    ]);
-   }));
- }
+    );
+  }
 }
