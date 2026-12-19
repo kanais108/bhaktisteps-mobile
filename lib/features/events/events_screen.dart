@@ -4,8 +4,10 @@ import 'package:intl/intl.dart';
 
 import 'event_detail_screen.dart';
 import 'events_provider.dart';
+import '../calendar/devotional_calendar_screen.dart';
+import '../../data/models/event_model.dart';
 
-class EventsScreen extends ConsumerWidget {
+class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
   static const Color background = Color(0xFFF8FAFC);
@@ -13,12 +15,20 @@ class EventsScreen extends ConsumerWidget {
   static const Color primaryDark = Color(0xFF1E4ED8);
   static const Color primarySoft = Color(0xFFEFF6FF);
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF475569);
   static const Color accent = Color(0xFFF59E0B);
   static const Color green = Color(0xFF16A34A);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventsScreen> createState()=>_EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen>{
+  String query='',category='All';
+  bool past=false;
+  static const background=EventsScreen.background,primary=EventsScreen.primary;
+  @override
+  Widget build(BuildContext context) {
     final eventsAsync = ref.watch(eventsProvider);
 
     return Scaffold(
@@ -34,23 +44,27 @@ class EventsScreen extends ConsumerWidget {
             final upcomingEvents =
                 events
                     .where((event) => event.isActive)
-                    .where((event) => event.endsAt.toLocal().isAfter(now))
+                    .where((event) => past?!event.endsAt.isAfter(now):event.endsAt.isAfter(now))
+                    .where((event) => category=='All'||_category(event)==category)
+                    .where((event) => [event.title,event.category,event.description??'',event.locationName??''].join(' ').toLowerCase().contains(query.trim().toLowerCase()))
                     .toList()
-                  ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+                  ..sort((a, b) => past?b.startsAt.compareTo(a.startsAt):a.startsAt.compareTo(b.startsAt));
+            final spotlight=!past&&query.trim().isEmpty&&category=='All'&&upcomingEvents.isNotEmpty?upcomingEvents.first:null;
 
             return CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                const SliverAppBar(
-                  expandedHeight: 170,
+                SliverAppBar(
+                  expandedHeight: 120,
                   pinned: true,
                   elevation: 0,
                   backgroundColor: primary,
                   foregroundColor: Colors.white,
-                  flexibleSpace: FlexibleSpaceBar(
+                  actions:[IconButton(tooltip:'Open devotional calendar',onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DevotionalCalendarScreen())),icon:const Icon(Icons.calendar_month_outlined))],
+                  flexibleSpace: const FlexibleSpaceBar(
                     titlePadding: EdgeInsets.only(left: 20, bottom: 16),
                     title: Text(
-                      'Events',
+                      'Devotional Events',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
@@ -63,23 +77,37 @@ class EventsScreen extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-                    child: _WelcomeCard(count: upcomingEvents.length),
+                    child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      TextField(onChanged:(v)=>setState(()=>query=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search programmes, venues…')),
+                      const SizedBox(height:10),
+                      Wrap(spacing:8,children:['Upcoming','Past'].map((v)=>ChoiceChip(label:Text(v),selected:past==(v=='Past'),onSelected:(_)=>setState(()=>past=v=='Past'))).toList()),
+                      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:['All','Festivals','Kirtan','Classes','Courses','Seva','Other'].map((v)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(v),selected:category==v,onSelected:(_)=>setState(()=>category=v)))).toList())),
+                      const SizedBox(height:12),
+                      if(spotlight!=null)...[
+                        const Text('Next programme',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
+                        const SizedBox(height:8),
+                        _EventCard(eventId:spotlight.id,title:spotlight.title,category:_beautifyText(spotlight.category),eventMode:_beautifyText(spotlight.eventMode),attendanceMode:_beautifyText(spotlight.attendanceMode),locationName:spotlight.locationName,posterImageUrl:spotlight.posterImageUrl,startsAt:spotlight.startsAt.toLocal(),endsAt:spotlight.endsAt.toLocal()),
+                        const SizedBox(height:16),
+                      ],
+                      Text(past?'Past programmes':'Upcoming programmes',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
+                      Text('${upcomingEvents.length} matching programmes'),
+                    ]),
                   ),
                 ),
 
                 if (upcomingEvents.isEmpty)
                   const SliverFillRemaining(
                     hasScrollBody: false,
-                    child: _EmptyState(),
+                    child: Center(child:Padding(padding:EdgeInsets.all(20),child:Text('No matching programmes. Try a different search or category.'))),
                   )
                 else
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     sliver: SliverList.separated(
-                      itemCount: upcomingEvents.length,
+                      itemCount: upcomingEvents.length-(spotlight==null?0:1),
                       separatorBuilder: (_, __) => const SizedBox(height: 14),
                       itemBuilder: (context, index) {
-                        final event = upcomingEvents[index];
+                        final event = upcomingEvents[index+(spotlight==null?0:1)];
                         return _EventCard(
                           eventId: event.id,
                           title: event.title,
@@ -102,6 +130,15 @@ class EventsScreen extends ConsumerWidget {
     );
   }
 
+  String _category(EventModel e){
+    final t=e.title.toLowerCase();
+    if(e.category=='festival')return 'Festivals';
+    if(e.category=='course')return 'Courses';
+    if(e.category=='kirtan'||t.contains('kirtan')||t.contains('kīrtan'))return 'Kirtan';
+    if(e.category=='bhagavatam_class'||e.category=='bhakti_vriksha'||t.contains('class')||t.contains('study'))return 'Classes';
+    if(e.category=='seva'||t.contains('seva'))return 'Seva';
+    return 'Other';
+  }
   static String _beautifyText(String value) {
     return value
         .split('_')
@@ -140,7 +177,7 @@ class _HeaderBackground extends StatelessWidget {
         ),
         Positioned(
           left: 22,
-          bottom: 62,
+          bottom: 58,
           child: Row(
             children: [
               Icon(
@@ -152,7 +189,7 @@ class _HeaderBackground extends StatelessWidget {
               Text(
                 'Discover upcoming seva & sanga',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -161,73 +198,6 @@ class _HeaderBackground extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _WelcomeCard extends StatelessWidget {
-  final int count;
-
-  const _WelcomeCard({required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Icon(
-              Icons.celebration_rounded,
-              color: EventsScreen.accent,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  count == 1 ? '1 upcoming event' : '$count upcoming events',
-                  style: const TextStyle(
-                    color: EventsScreen.textDark,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Pull down to refresh the latest programs.',
-                  style: TextStyle(
-                    color: EventsScreen.textMuted,
-                    fontSize: 13,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -291,11 +261,11 @@ class _EventCard extends StatelessWidget {
               children: [
                 if (hasPoster)
                   SizedBox(
-                    height: 150,
+                    height: 180,
                     width: double.infinity,
                     child: Image.network(
                       posterUrl,
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       loadingBuilder: (context, child, progress) {
                         if (progress == null) return child;
                         return Container(
@@ -500,59 +470,6 @@ class _Pill extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w800),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(26),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.045),
-                blurRadius: 18,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.event_busy_rounded,
-                size: 58,
-                color: EventsScreen.textMuted,
-              ),
-              SizedBox(height: 14),
-              Text(
-                'No upcoming events',
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w900,
-                  color: EventsScreen.textDark,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Future temple programs will appear here once they are created.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: EventsScreen.textMuted, height: 1.45),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
