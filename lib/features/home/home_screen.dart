@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'dashboard_provider.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/widgets/devotional_loading_card.dart';
+import 'home_sadhana_card.dart';
 import 'daily_verse_card.dart';
 import '../calendar/today_devotional_card.dart';
 import '../book_marathon/book_marathon_screen.dart';
@@ -13,7 +16,6 @@ import '../vani/vani_screen.dart';
 import '../events/events_provider.dart';
 import '../events/event_detail_screen.dart';
 import '../../data/models/event_model.dart';
-import '../sadhana/sadhana_today_provider.dart';
 import '../../navigation/app_router.dart';
 import '../users/user_session_provider.dart';
 import '../users/user_selector_screen.dart';
@@ -23,15 +25,15 @@ import '../content/content_page_screen.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color primary = AppColors.primary;
+  static const Color primaryDark = AppColors.primaryDark;
+  static const Color background = AppColors.background;
   static const Color cardBg = Colors.white;
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = Color(0xFFF59E0B);
-  static const Color leaf = Color(0xFF16A34A);
-  static const Color drawerPurple = Color(0xFF1E3A8A);
+  static const Color accent = AppColors.secondary;
+  static const Color leaf = AppColors.success;
+  static const Color drawerPurple = AppColors.primary;
 
   static void showComingSoon(BuildContext context, String title) {
     ScaffoldMessenger.of(
@@ -49,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFF8FAFC), Color(0xFFEFF6FF)],
+            colors: [AppColors.background, Color(0xFFF8F6F1)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -76,11 +78,11 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       _UpcomingPreview(eventsAsync: eventsAsync),
                       const SizedBox(height: 14),
+                      const HomeSadhanaCard(),
+                      const SizedBox(height: 14),
                       const DailyVerseCard(),
                       const SizedBox(height: 12),
                       const _DailyBlessingCard(),
-                      const SizedBox(height: 12),
-                      const _SadhanaStatusCard(),
                       const SizedBox(height: 14),
                       const _DashboardCards(),
                       const SizedBox(height: 14),
@@ -130,31 +132,29 @@ class _DevotionalShortcuts extends StatelessWidget {
       (Icons.menu_book_rounded, 'Spiritual Library', 'Read & study', const Color(0xFF581C87), const Color(0xFFF3E8FF), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryScreen()))),
     ];
     Widget tile(int index) {
-      final e = entries[index];
-      return Expanded(child: Material(
-        color: e.$5,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () { HapticFeedback.lightImpact(); e.$6(); },
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(e.$1, color: e.$4, size: 25),
-              const SizedBox(height: 7),
-              Text(e.$2, style: TextStyle(color: e.$4, fontSize: 14, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(e.$3, style: TextStyle(color: e.$4, fontSize: 12, fontWeight: FontWeight.w500)),
+      final e=entries[index];
+      return Expanded(child:Material(
+        color:e.$5.withValues(alpha:.65),
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:e.$4.withValues(alpha:.12))),
+        clipBehavior:Clip.antiAlias,
+        child:InkWell(
+          onTap:(){HapticFeedback.lightImpact();e.$6();},
+          child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              Container(width:36,height:36,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.82),borderRadius:BorderRadius.circular(11)),child:Icon(e.$1,color:e.$4,size:21)),
+              const Spacer(),
+              Icon(Icons.chevron_right_rounded,color:e.$4,size:18),
             ]),
-          ),
+            const SizedBox(height:7),
+            Text(e.$2,style:TextStyle(color:e.$4,fontSize:14,fontWeight:FontWeight.w800)),
+            const SizedBox(height:2),
+            Text(e.$3,style:TextStyle(color:e.$4,fontSize:12,fontWeight:FontWeight.w500)),
+          ])),
         ),
       ));
     }
-    return Column(children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [tile(0), const SizedBox(width: 10), tile(1)]),
-      const SizedBox(height: 10),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [tile(2), const SizedBox(width: 10), tile(3)]),
-    ]);
+    Widget pair(int a,int b)=>IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[tile(a),const SizedBox(width:10),tile(b)]));
+    return Column(children:[pair(0,1),const SizedBox(height:10),pair(2,3)]);
   }
 }
 
@@ -172,27 +172,37 @@ class _UpcomingPreview extends StatelessWidget {
           ..sort((a,b) => a.featured==b.featured?a.startsAt.compareTo(b.startsAt):a.featured?-1:1);
         if (upcoming.isEmpty) return const _EmptyEventsCard();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(height: 174, child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: upcoming.length.clamp(0, 5).toInt(),
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final e = upcoming[i];
-              return SizedBox(width: 260, child: Material(
-                color: const Color(0xFF25416F), borderRadius: BorderRadius.circular(16),
-                child: InkWell(borderRadius: BorderRadius.circular(16),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
-                  child: Padding(padding: const EdgeInsets.all(12), child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if(e.posterImageUrl?.trim().isNotEmpty==true)
-                        SizedBox(height:68,width:double.infinity,child:ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(e.posterImageUrl!,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.event,color:Colors.white))))),
-                      if(e.featured)const Text('FEATURED',style:TextStyle(color:Color(0xFFFDE68A),fontSize:10,fontWeight:FontWeight.bold)),
-                      Text(DateFormat('EEE, d MMM • h:mm a').format(e.startsAt.toLocal()), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 6),
-                      Expanded(child: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700))),
-                      Text(e.locationName ?? 'View programme details', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                    ],
-                  )),
+          SizedBox(height:206+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,40.0).toDouble()*4,child:ListView.separated(
+            scrollDirection:Axis.horizontal,
+            itemCount:upcoming.length.clamp(0,5).toInt(),
+            separatorBuilder:(_,__)=>const SizedBox(width:10),
+            itemBuilder:(context,i){
+              final e=upcoming[i];
+              final poster=e.posterImageUrl?.trim();
+              final hasPoster=poster!=null&&poster.isNotEmpty;
+              return SizedBox(width:(MediaQuery.sizeOf(context).width-48).clamp(210.0,286.0).toDouble(),child:Material(
+                color:Colors.white,
+                shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:const BorderSide(color:AppColors.border)),
+                clipBehavior:Clip.antiAlias,
+                child:InkWell(
+                  onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>EventDetailScreen(eventId:e.id))),
+                  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Container(height:80,width:double.infinity,color:AppColors.primarySoft,
+                      child:hasPoster?Image.network(poster,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.event_available_outlined,color:AppColors.primary,size:34)))
+                        :const Center(child:Icon(Icons.event_available_outlined,color:AppColors.primary,size:34))),
+                    Expanded(child:Padding(padding:const EdgeInsets.fromLTRB(12,8,12,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Text((e.featured?'FEATURED · ':'')+DateFormat('EEE, d MMM • h:mm a').format(e.startsAt.toLocal()),
+                        maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:e.featured?AppColors.secondary:AppColors.textSecondary,fontWeight:FontWeight.w700)),
+                      const SizedBox(height:4),
+                      Expanded(child:Text(e.title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,color:AppColors.textPrimary,fontWeight:FontWeight.w800,height:1.2))),
+                      Row(children:[
+                        const Icon(Icons.place_outlined,color:AppColors.textSecondary,size:15),
+                        const SizedBox(width:4),
+                        Expanded(child:Text(e.locationName??'View programme details',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,color:AppColors.textSecondary))),
+                        const Icon(Icons.chevron_right_rounded,color:AppColors.primary,size:18),
+                      ]),
+                    ]))),
+                  ]),
                 ),
               ));
             },
@@ -218,11 +228,12 @@ class _Header extends ConsumerWidget {
       children: [
         Builder(
           builder: (context) {
-            return GestureDetector(
+            return Tooltip(message:'Open menu',child:InkWell(
+              borderRadius:BorderRadius.circular(14),
               onTap: () => Scaffold.of(context).openDrawer(),
               child: Container(
-                width: 52,
-                height: 52,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [HomeScreen.primary, HomeScreen.primaryDark],
@@ -241,10 +252,10 @@ class _Header extends ConsumerWidget {
                 child: const Icon(
                   Icons.menu_rounded,
                   color: Colors.white,
-                  size: 28,
+                  size: 24,
                 ),
               ),
-            );
+            ));
           },
         ),
         const SizedBox(width: 12),
@@ -255,7 +266,7 @@ class _Header extends ConsumerWidget {
               const Text(
                 'Bhakti Steps',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                   color: HomeScreen.textDark,
                 ),
@@ -263,6 +274,7 @@ class _Header extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 'Hare Krishna, $firstName',
+                maxLines:2,overflow:TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 13,
                   color: HomeScreen.textMuted,
@@ -271,6 +283,8 @@ class _Header extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(width:8),
+        ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.asset('assets/images/bs_logo.png',width:44,height:44,fit:BoxFit.contain,semanticLabel:'Bhakti Steps logo')),
       ],
     );
   }
@@ -551,7 +565,7 @@ class _DailyBlessingCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFE0ECFF), Color(0xFFC7DBFF)],
+          colors: [Color(0xFFFFF6E4), Color(0xFFF8E7CE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -576,7 +590,7 @@ class _DailyBlessingCard extends StatelessWidget {
             ),
             child: const Icon(
               Icons.wb_sunny_rounded,
-              color: HomeScreen.primaryDark,
+              color: AppColors.secondary,
             ),
           ),
           const SizedBox(width: 14),
@@ -589,7 +603,7 @@ class _DailyBlessingCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF4F6B95),
+                    color: AppColors.secondary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -606,135 +620,6 @@ class _DailyBlessingCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SadhanaStatusCard extends ConsumerWidget {
-  const _SadhanaStatusCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sadhanaAsync = ref.watch(sadhanaTodayProvider);
-
-    return GestureDetector(
-      onTap: () {
-        MainScreen.of(context)?.goToTab(AppTab.sadhana);
-      },
-      child: sadhanaAsync.when(
-        data: (done) {
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOut,
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: done
-                    ? const [Color(0xFFE6F4EA), Color(0xFFCFF3D6)]
-                    : const [Color(0xFFEFF6FF), Color(0xFFDCEAFE)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: (done ? HomeScreen.leaf : HomeScreen.accent)
-                      .withValues(alpha: 0.12),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    done
-                        ? Icons.check_circle_rounded
-                        : Icons.self_improvement_rounded,
-                    size: 28,
-                    color: done ? HomeScreen.leaf : HomeScreen.accent,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        done ? 'Sadhana Completed' : 'Sadhana Pending',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: HomeScreen.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        done
-                            ? 'Wonderful. Your sadhana has been submitted for today.'
-                            : 'Take a few moments to complete and submit today’s sadhana.',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: HomeScreen.textMuted,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: HomeScreen.textMuted,
-                  size: 20,
-                ),
-              ],
-            ),
-          );
-        },
-        loading: () => Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: const Row(
-            children: [
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-              SizedBox(width: 14),
-              Text(
-                'Checking today’s sadhana...',
-                style: TextStyle(fontSize: 14, color: HomeScreen.textMuted),
-              ),
-            ],
-          ),
-        ),
-        error: (error, _) => Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: const Text(
-            'Could not load sadhana status.',
-            style: TextStyle(fontSize: 14, color: HomeScreen.textMuted),
-          ),
-        ),
       ),
     );
   }
@@ -1010,20 +895,8 @@ class _EmptyEventsCard extends StatelessWidget {
 
 class _LoadingEventsCard extends StatelessWidget {
   const _LoadingEventsCard();
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 130,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(color: HomeScreen.primary),
-      ),
-    );
-  }
+  Widget build(BuildContext context)=>const DevotionalLoadingCard(label:'Loading upcoming programmes');
 }
 
 class _DashboardCards extends ConsumerWidget {
