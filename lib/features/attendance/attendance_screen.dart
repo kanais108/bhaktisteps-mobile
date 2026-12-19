@@ -12,13 +12,13 @@ import 'program_attendance_screen.dart';
 class AttendanceScreen extends StatelessWidget {
   const AttendanceScreen({super.key});
 
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color background = Color(0xFFFFFBF5);
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
+  static const Color primary = Color(0xFF25416F);
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF475569);
   static const Color green = Color(0xFF16A34A);
-  static const Color orange = Color(0xFFF59E0B);
+  static const Color orange = Color(0xFF9A5B19);
 
   Widget _optionCard({
     required BuildContext context,
@@ -196,16 +196,16 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen> {
   final Map<String, bool> attendanceMap = {};
   final Map<String, String> remarksMap = {};
 
-  static const Color background = Color(0xFFF8FAFC);
+  static const Color background = Color(0xFFFFFBF5);
   static const Color white = Colors.white;
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
+  static const Color primary = Color(0xFF25416F);
+  static const Color primaryDark = Color(0xFF172B4D);
   static const Color primarySoft = Color(0xFFEFF6FF);
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF475569);
   static const Color success = Color(0xFF16A34A);
   static const Color successSoft = Color(0xFFE8F7EE);
-  static const Color warning = Color(0xFFF59E0B);
+  static const Color warning = Color(0xFF9A5B19);
   static const Color warningSoft = Color(0xFFFFF4E5);
   static const Color danger = Color(0xFFDC2626);
 
