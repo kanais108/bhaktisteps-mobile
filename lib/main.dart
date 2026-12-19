@@ -37,7 +37,7 @@ class MyApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: baseTheme.copyWith(
         textTheme: GoogleFonts.poppinsTextTheme(baseTheme.textTheme).apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary).copyWith(
-          titleMedium: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          titleMedium: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           titleSmall: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
           bodySmall: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
           titleLarge: GoogleFonts.poppins(
@@ -58,7 +58,7 @@ class MyApp extends ConsumerWidget {
           elevation: 0,
           centerTitle: true,
           titleTextStyle: GoogleFonts.poppins(
-            fontSize: 22,
+            fontSize: 19,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -97,7 +97,7 @@ class MyApp extends ConsumerWidget {
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
-              color: AppColors.textSecondary.withValues(alpha: 0.15),
+              color: AppColors.border,
             ),
           ),
           focusedBorder: OutlineInputBorder(
@@ -111,11 +111,13 @@ class MyApp extends ConsumerWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color:AppColors.border),
           ),
           margin: EdgeInsets.zero,
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
+            minimumSize: const Size(48,48),
             backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             elevation: 0,
