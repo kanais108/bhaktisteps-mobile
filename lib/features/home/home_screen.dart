@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'dashboard_provider.dart';
+import 'daily_verse_card.dart';
+import '../calendar/today_devotional_card.dart';
 import '../book_marathon/book_marathon_screen.dart';
 import '../library/library_screen.dart';
 import '../calendar/devotional_calendar_screen.dart';
@@ -65,6 +67,8 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       const _DevotionalShortcuts(),
                       const SizedBox(height: 14),
+                      const TodayDevotionalCard(),
+                      const SizedBox(height: 14),
                       const _SectionTitleImpl(
                         title: 'Upcoming Events',
                         subtitle: 'Programs and gatherings ahead',
@@ -72,6 +76,8 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       _UpcomingPreview(eventsAsync: eventsAsync),
                       const SizedBox(height: 14),
+                      const DailyVerseCard(),
+                      const SizedBox(height: 12),
                       const _DailyBlessingCard(),
                       const SizedBox(height: 12),
                       const _SadhanaStatusCard(),
