@@ -49,6 +49,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
   }
   void _refresh(){
     ref.invalidate(eventsProvider);
+    ref.invalidate(todayObservancesProvider);
     if(city!=null)setState(()=>observances=loadObservances(city!,month.year,refresh:true));
   }
   bool sameDay(DateTime a,DateTime b)=>a.year==b.year&&a.month==b.month&&a.day==b.day;
@@ -92,7 +93,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
             title:const Text('Calendar reminders'),
             subtitle:Text(events.isLoading?'Loading local programmes…':'Schedule or clear upcoming reminders'),
             trailing:const Icon(Icons.chevron_right),
-            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarRemindersScreen(city:city,events:allEvents))),
+            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarRemindersScreen(city:city,events:allEvents,eventsAvailable:events.asData!=null))),
           )),
           const Padding(padding:EdgeInsets.symmetric(vertical:8),child:Text('Observances use the selected city time. Congregation programmes use your device time.')),
           if(city==null)const Text('Select a city to view Vaishnava observances.'),
@@ -123,6 +124,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
               ]))));
             }),
           ]))),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:(){final c=city;final now=c==null?DateTime.now():tz.TZDateTime.now(calendarZone(c));setState((){if(month.year!=now.year&&c!=null)observances=loadObservances(c,now.year);selected=DateTime(now.year,now.month,now.day);month=DateTime(now.year,now.month);});},icon:const Icon(Icons.today_outlined),label:const Text('Today'))),
           const SizedBox(height:10),
           const Wrap(spacing:12,children:[Text('● Programmes',style:TextStyle(color:Color(0xFF1D4ED8),fontWeight:FontWeight.w600)),Text('● Vaishnava',style:TextStyle(color:Color(0xFF92400E),fontWeight:FontWeight.w600))]),
           Wrap(spacing:8,children:['All','Vaishnava','Local','My Group'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
