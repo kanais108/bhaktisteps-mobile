@@ -25,7 +25,8 @@ class EventsScreen extends ConsumerStatefulWidget {
 
 class _EventsScreenState extends ConsumerState<EventsScreen>{
   String query='',category='All';
-  bool past=false;
+  String view='Upcoming';
+  bool get past=>view=='Past';
   static const background=EventsScreen.background,primary=EventsScreen.primary;
   @override
   Widget build(BuildContext context) {
@@ -45,11 +46,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
                 events
                     .where((event) => event.isActive)
                     .where((event) => past?!event.endsAt.isAfter(now):event.endsAt.isAfter(now))
+                    .where((event)=>view!='My Events'||event.rsvpStatus!=null)
                     .where((event) => category=='All'||_category(event)==category)
                     .where((event) => [event.title,event.category,event.description??'',event.locationName??''].join(' ').toLowerCase().contains(query.trim().toLowerCase()))
                     .toList()
                   ..sort((a, b) => past?b.startsAt.compareTo(a.startsAt):a.startsAt.compareTo(b.startsAt));
-            final spotlight=!past&&query.trim().isEmpty&&category=='All'&&upcomingEvents.isNotEmpty?upcomingEvents.first:null;
+            final featured=upcomingEvents.where((e)=>e.featured).toList();
+            final spotlight=view=='Upcoming'&&query.trim().isEmpty&&category=='All'&&upcomingEvents.isNotEmpty?(featured.isNotEmpty?featured.first:upcomingEvents.first):null;
+            final remaining=upcomingEvents.where((e)=>e.id!=spotlight?.id).toList();
 
             return CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -80,16 +84,16 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
                     child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                       TextField(onChanged:(v)=>setState(()=>query=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search programmes, venues…')),
                       const SizedBox(height:10),
-                      Wrap(spacing:8,children:['Upcoming','Past'].map((v)=>ChoiceChip(label:Text(v),selected:past==(v=='Past'),onSelected:(_)=>setState(()=>past=v=='Past'))).toList()),
-                      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:['All','Festivals','Kirtan','Classes','Courses','Seva','Other'].map((v)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(v),selected:category==v,onSelected:(_)=>setState(()=>category=v)))).toList())),
+                      Wrap(spacing:8,children:['Upcoming','My Events','Past'].map((v)=>ChoiceChip(label:Text(v),selected:view==v,onSelected:(_)=>setState(()=>view=v))).toList()),
+                      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:['All','Festivals','Kirtan','Classes','Courses','Seva','Retreats','Other'].map((v)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(v),selected:category==v,onSelected:(_)=>setState(()=>category=v)))).toList())),
                       const SizedBox(height:12),
                       if(spotlight!=null)...[
-                        const Text('Next programme',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
+                        Text(spotlight.featured?'Featured programme':'Next programme',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
                         const SizedBox(height:8),
-                        _EventCard(eventId:spotlight.id,title:spotlight.title,category:_beautifyText(spotlight.category),eventMode:_beautifyText(spotlight.eventMode),attendanceMode:_beautifyText(spotlight.attendanceMode),locationName:spotlight.locationName,posterImageUrl:spotlight.posterImageUrl,startsAt:spotlight.startsAt.toLocal(),endsAt:spotlight.endsAt.toLocal()),
+                        _EventCard(eventId:spotlight.id,title:spotlight.title,category:_beautifyText(spotlight.category),eventMode:_beautifyText(spotlight.eventMode),attendanceMode:_beautifyText(spotlight.attendanceMode),rsvpStatus:spotlight.rsvpStatus,seriesId:spotlight.seriesId,locationName:spotlight.locationName,posterImageUrl:spotlight.posterImageUrl,startsAt:spotlight.startsAt.toLocal(),endsAt:spotlight.endsAt.toLocal()),
                         const SizedBox(height:16),
                       ],
-                      Text(past?'Past programmes':'Upcoming programmes',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
+                      Text(view=='My Events'?'My upcoming RSVPs':past?'Past programmes':'Upcoming programmes',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
                       Text('${upcomingEvents.length} matching programmes'),
                     ]),
                   ),
@@ -104,16 +108,18 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     sliver: SliverList.separated(
-                      itemCount: upcomingEvents.length-(spotlight==null?0:1),
+                      itemCount: remaining.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 14),
                       itemBuilder: (context, index) {
-                        final event = upcomingEvents[index+(spotlight==null?0:1)];
+                        final event = remaining[index];
                         return _EventCard(
                           eventId: event.id,
                           title: event.title,
                           category: _beautifyText(event.category),
                           eventMode: _beautifyText(event.eventMode),
                           attendanceMode: _beautifyText(event.attendanceMode),
+                          rsvpStatus:event.rsvpStatus,
+                          seriesId:event.seriesId,
                           locationName: event.locationName,
                           posterImageUrl: event.posterImageUrl,
                           startsAt: event.startsAt.toLocal(),
@@ -134,8 +140,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
     final t=e.title.toLowerCase();
     if(e.category=='festival')return 'Festivals';
     if(e.category=='course')return 'Courses';
+    if(e.category=='retreat')return 'Retreats';
     if(e.category=='kirtan'||t.contains('kirtan')||t.contains('kīrtan'))return 'Kirtan';
-    if(e.category=='bhagavatam_class'||e.category=='bhakti_vriksha'||t.contains('class')||t.contains('study'))return 'Classes';
+    if(e.category=='spiritual_class'||e.category=='bhagavatam_class'||e.category=='bhakti_vriksha'||t.contains('class')||t.contains('study'))return 'Classes';
     if(e.category=='seva'||t.contains('seva'))return 'Seva';
     return 'Other';
   }
@@ -210,6 +217,7 @@ class _EventCard extends StatelessWidget {
   final String attendanceMode;
   final String? locationName;
   final String? posterImageUrl;
+  final String? rsvpStatus,seriesId;
   final DateTime startsAt;
   final DateTime endsAt;
 
@@ -221,6 +229,8 @@ class _EventCard extends StatelessWidget {
     required this.attendanceMode,
     required this.locationName,
     required this.posterImageUrl,
+    this.rsvpStatus,
+    this.seriesId,
     required this.startsAt,
     required this.endsAt,
   });
@@ -321,6 +331,8 @@ class _EventCard extends StatelessWidget {
                                       bg: const Color(0xFFFFF7ED),
                                       fg: EventsScreen.accent,
                                     ),
+                                    if(seriesId!=null)const _Pill(label:'Recurring',bg:Color(0xFFF3E8FF),fg:Color(0xFF581C87)),
+                                    if(rsvpStatus!=null)_Pill(label:rsvpStatus=='going'?'Going':'Interested',bg:const Color(0xFFDCFCE7),fg:const Color(0xFF166534)),
                                     _Pill(
                                       label: attendanceMode,
                                       bg: const Color(0xFFF0FDF4),
