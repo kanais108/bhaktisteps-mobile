@@ -271,16 +271,15 @@ class _TempleSongsIndex extends StatelessWidget {
 
   const _TempleSongsIndex({required this.intro, required this.children});
 
-  static const colors = [
-    context.palette.primary,
-    context.palette.accentInk,
-    Color(0xFF16A34A),
-    Color(0xFF7C3AED),
-    Color(0xFFEC4899),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final colors = [
+      context.palette.primary,
+      context.palette.accentInk,
+      const Color(0xFF16A34A),
+      const Color(0xFF7C3AED),
+      const Color(0xFFEC4899),
+    ];
     if (children.isEmpty) {
       return _EmptyContentCard(
         title: 'No prayers added yet',
