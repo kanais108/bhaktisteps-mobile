@@ -4,19 +4,20 @@ import 'package:intl/intl.dart';
 
 import 'event_detail_screen.dart';
 import 'events_provider.dart';
+import '../../core/widgets/devotional_loading_card.dart';
 import '../calendar/devotional_calendar_screen.dart';
 import '../../data/models/event_model.dart';
 
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
-  static const Color background = Color(0xFFF8FAFC);
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
+  static const Color background = Color(0xFFFFFBF5);
+  static const Color primary = Color(0xFF25416F);
+  static const Color primaryDark = Color(0xFF172B4D);
   static const Color primarySoft = Color(0xFFEFF6FF);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color accent = Color(0xFF9A5B19);
   static const Color green = Color(0xFF16A34A);
 
   @override
@@ -38,7 +39,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
         onRefresh: () => ref.refresh(eventsProvider.future),
         child: eventsAsync.when(
           loading: () => const _LoadingState(),
-          error: (error, _) => _ErrorState(error: error.toString()),
+          error: (error, _) => _ErrorState(error: error.toString(),onRetry:()=>ref.invalidate(eventsProvider)),
           data: (events) {
             final now = DateTime.now();
 
@@ -59,18 +60,19 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverAppBar(
-                  expandedHeight: 120,
+                  expandedHeight: 116,
                   pinned: true,
                   elevation: 0,
                   backgroundColor: primary,
                   foregroundColor: Colors.white,
                   actions:[IconButton(tooltip:'Open devotional calendar',onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DevotionalCalendarScreen())),icon:const Icon(Icons.calendar_month_outlined))],
                   flexibleSpace: const FlexibleSpaceBar(
-                    titlePadding: EdgeInsets.only(left: 20, bottom: 16),
+                    titlePadding: EdgeInsets.only(left: 20, right: 56, bottom: 16),
                     title: Text(
                       'Devotional Events',
+                      maxLines:1,overflow:TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontSize:18,fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
                     ),
@@ -113,6 +115,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
                       itemBuilder: (context, index) {
                         final event = remaining[index];
                         return _EventCard(
+                          compact:true,
                           eventId: event.id,
                           title: event.title,
                           category: _beautifyText(event.category),
@@ -211,6 +214,7 @@ class _HeaderBackground extends StatelessWidget {
 
 class _EventCard extends StatelessWidget {
   final String eventId;
+  final bool compact;
   final String title;
   final String category;
   final String eventMode;
@@ -223,6 +227,7 @@ class _EventCard extends StatelessWidget {
 
   const _EventCard({
     required this.eventId,
+    this.compact=false,
     required this.title,
     required this.category,
     required this.eventMode,
@@ -242,7 +247,8 @@ class _EventCard extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(26),
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:const BorderSide(color:Color(0xFFE5E2DC))),
+      clipBehavior:Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(26),
         onTap: () {
@@ -269,7 +275,7 @@ class _EventCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (hasPoster)
+                if (!compact&&hasPoster)
                   SizedBox(
                     height: 180,
                     width: double.infinity,
@@ -288,7 +294,7 @@ class _EventCard extends StatelessWidget {
                       errorBuilder: (_, __, ___) => const _PosterFallback(),
                     ),
                   )
-                else
+                else if(!compact)
                   const _PosterFallback(),
 
                 Padding(
@@ -299,7 +305,8 @@ class _EventCard extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _DateBadge(date: startsAt),
+                          if(compact&&hasPoster) ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.network(posterUrl,width:58,height:76,fit:BoxFit.contain,errorBuilder:(_,__,___)=>_DateBadge(date:startsAt)))
+                          else _DateBadge(date: startsAt),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -348,8 +355,7 @@ class _EventCard extends StatelessWidget {
                       const SizedBox(height: 14),
                       _InfoLine(
                         icon: Icons.schedule_rounded,
-                        text:
-                            '${DateFormat('hh:mm a').format(startsAt)} - ${DateFormat('hh:mm a').format(endsAt)}',
+                        text:'${DateFormat('EEE, d MMM • h:mm a').format(startsAt)} – ${DateFormat('h:mm a').format(endsAt)}',
                       ),
                       if (locationName != null &&
                           locationName!.trim().isNotEmpty) ...[
@@ -492,14 +498,15 @@ class _LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    return ListView(padding:const EdgeInsets.fromLTRB(16,24,16,16),children:const [DevotionalLoadingCard(label:'Loading programmes'),SizedBox(height:12),DevotionalLoadingCard(label:'Fetching event details')]);
   }
 }
 
 class _ErrorState extends StatelessWidget {
   final String error;
+  final VoidCallback onRetry;
 
-  const _ErrorState({required this.error});
+  const _ErrorState({required this.error,required this.onRetry});
 
   String get _friendlyMessage {
     var message = error.trim();
@@ -548,11 +555,7 @@ class _ErrorState extends StatelessWidget {
               ),
             ],
           ),
-          child: Text(
-            _friendlyMessage,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: EventsScreen.textMuted, height: 1.4),
-          ),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,color:EventsScreen.textMuted,size:36),const SizedBox(height:10),Text(_friendlyMessage,textAlign:TextAlign.center,style:const TextStyle(color:EventsScreen.textMuted,height:1.4)),const SizedBox(height:10),OutlinedButton.icon(onPressed:onRetry,icon:const Icon(Icons.refresh),label:const Text('Retry'))]),
         ),
       ),
     );
