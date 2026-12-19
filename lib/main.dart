@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/app_palette.dart';
+import 'core/theme/appearance_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'features/users/user_selector_screen.dart';
 import 'features/users/user_session_provider.dart';
 import 'navigation/app_router.dart';
@@ -19,7 +22,12 @@ Future<void> main() async {
   await JustAudioBackground.init(androidNotificationChannelId: 'org.bhaktisteps.audio', androidNotificationChannelName: 'Prabhupada Vani', androidNotificationOngoing: true);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const ProviderScope(child: MyApp()));
+  SharedPreferences? preferences;
+  try { preferences=await SharedPreferences.getInstance(); } catch (_) {}
+  runApp(ProviderScope(
+    overrides:[appearancePreferencesProvider.overrideWithValue(preferences)],
+    child:const MyApp(),
+  ));
 }
 
 class MyApp extends ConsumerWidget {
@@ -29,12 +37,15 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(selectedUserProvider);
 
-    final baseTheme = AppTheme.lightTheme;
+    final appearance=ref.watch(appearanceProvider);
+    final palette=appearance.palette;
+    final baseTheme = AppTheme.forAppearance(appearance);
 
     return MaterialApp(
       navigatorKey: appNavigatorKey,
       title: 'Bhakti Steps',
       debugShowCheckedModeBanner: false,
+      themeAnimationDuration: Duration.zero,
       theme: baseTheme.copyWith(
         textTheme: GoogleFonts.poppinsTextTheme(baseTheme.textTheme).apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary).copyWith(
           titleMedium: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
@@ -102,7 +113,7 @@ class MyApp extends ConsumerWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColors.primary, width: 1.4),
+            borderSide: BorderSide(color: palette.primary, width: 1.4),
           ),
         ),
         listTileTheme: const ListTileThemeData(titleTextStyle: TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.w600, fontSize: 16), subtitleTextStyle: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w500, fontSize: 13)),
@@ -118,7 +129,7 @@ class MyApp extends ConsumerWidget {
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             minimumSize: const Size(48,48),
-            backgroundColor: AppColors.primary,
+            backgroundColor: palette.primary,
             foregroundColor: Colors.white,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

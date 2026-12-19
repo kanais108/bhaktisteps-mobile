@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Shared devotional palette for Bhakti Steps.
+/// Stable semantic colours and Royal fallback colours. Use context.palette for selectable brand colours.
 class AppColors {
-  static const primary = Color(0xFF25416F);
-  static const primaryDark = Color(0xFF172B4D);
-  static const primarySoft = Color(0xFFE9EFF8);
-  static const secondary = Color(0xFF9A5B19);
-  static const secondarySoft = Color(0xFFFFF1DA);
-  static const background = Color(0xFFFFFBF5);
+  static const primary = Color(0xFF433878);
+  static const primaryDark = Color(0xFF282044);
+  static const primarySoft = Color(0xFFE7DFF7);
+  static const secondary = Color(0xFF795022);
+  static const secondarySoft = Color(0xFFF5EBDD);
+  static const background = Color(0xFFF7F5FC);
   static const card = Colors.white;
   static const border = Color(0xFFE5E2DC);
 

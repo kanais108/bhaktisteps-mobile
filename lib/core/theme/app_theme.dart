@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import 'app_palette.dart';
 
 class AppTheme {
-  static final ThemeData lightTheme = ThemeData(
+  static ThemeData get lightTheme => forAppearance(AppAppearance.royal);
+
+  static ThemeData forAppearance(AppAppearance appearance) {
+    final palette=appearance.palette;
+    return ThemeData(
+    extensions: [palette],
     useMaterial3: true,
-    scaffoldBackgroundColor: AppColors.background,
+    scaffoldBackgroundColor: palette.background,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
+      seedColor: palette.primary,
+      primary: palette.primary,
       onPrimary: Colors.white,
-      secondary: AppColors.secondary,
+      primaryContainer: palette.primarySoft,
+      onPrimaryContainer: palette.primaryDark,
+      secondaryContainer: palette.secondarySoft,
+      onSecondaryContainer: palette.accentInk,
+      secondary: palette.accentInk,
       onSecondary: Colors.white,
       surface: Colors.white,
       onSurface: AppColors.textPrimary,
@@ -23,16 +33,16 @@ class AppTheme {
         side: const BorderSide(color:AppColors.border)),
     ),
     dividerTheme: const DividerThemeData(color:AppColors.border,thickness:1),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.primary,
-      linearTrackColor: AppColors.primarySoft,
-      circularTrackColor: AppColors.primarySoft,
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: palette.primary,
+      linearTrackColor: palette.primarySoft,
+      circularTrackColor: palette.primarySoft,
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      selectedColor: AppColors.primarySoft,
+      selectedColor: palette.primarySoft,
       side: const BorderSide(color:AppColors.border),
-      checkmarkColor:AppColors.primary,
+      checkmarkColor:palette.primary,
       labelStyle:const TextStyle(color:AppColors.textPrimary,fontWeight:FontWeight.w600),
       shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
       padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
@@ -46,7 +56,7 @@ class AppTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style:OutlinedButton.styleFrom(
-        foregroundColor:AppColors.primary,minimumSize:const Size(48,48),
+        foregroundColor:palette.primary,minimumSize:const Size(48,48),
         side:const BorderSide(color:AppColors.border),
         shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),
         textStyle:const TextStyle(fontSize:14,fontWeight:FontWeight.w600),
@@ -58,9 +68,9 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),
       ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.background,
-      shape: RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(24))),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: palette.background,
+      shape: const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(24))),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled:true,fillColor:Colors.white,
@@ -71,5 +81,6 @@ class AppTheme {
       titleLarge:TextStyle(fontWeight:FontWeight.bold),
       bodyMedium:TextStyle(fontSize:14),
     ),
-  );
+    );
+  }
 }
