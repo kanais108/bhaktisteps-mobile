@@ -28,9 +28,9 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
   Future<void> _restoreCity()async{
     final p=await SharedPreferences.getInstance();
     final saved=p.getString('devotional.calendar.city');
-    if(!mounted||city!=null||!calendarCities.containsKey(saved))return;
-    final local=tz.TZDateTime.now(calendarZone(saved!));
-    setState((){city=saved;selected=DateTime(local.year,local.month,local.day);month=DateTime(local.year,local.month);observances=loadObservances(saved!,month.year);});
+    if(!mounted||city!=null||saved==null||!calendarCities.containsKey(saved))return;
+    final local=tz.TZDateTime.now(calendarZone(saved));
+    setState((){city=saved;selected=DateTime(local.year,local.month,local.day);month=DateTime(local.year,local.month);observances=loadObservances(saved,month.year);});
   }
   Future<void> _chooseCity(String? value)async{
     if(value==null)return;
@@ -90,7 +90,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           Card(child:ListTile(
             leading:const Icon(Icons.notifications_outlined,color:Color(0xFF25416F)),
             title:const Text('Calendar reminders'),
-            subtitle:const Text('Schedule or clear upcoming reminders'),
+            subtitle:Text(events.isLoading?'Loading local programmes…':'Schedule or clear upcoming reminders'),
             trailing:const Icon(Icons.chevron_right),
             onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarRemindersScreen(city:city,events:allEvents))),
           )),
