@@ -169,10 +169,10 @@ class _UpcomingPreview extends StatelessWidget {
       data: (events) {
         final now = DateTime.now();
         final upcoming = events.where((e) => e.isActive && e.endsAt.isAfter(now)).toList()
-          ..sort((a,b) => a.startsAt.compareTo(b.startsAt));
+          ..sort((a,b) => a.featured==b.featured?a.startsAt.compareTo(b.startsAt):a.featured?-1:1);
         if (upcoming.isEmpty) return const _EmptyEventsCard();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(height: 128, child: ListView.separated(
+          SizedBox(height: 174, child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: upcoming.length.clamp(0, 5).toInt(),
             separatorBuilder: (_, _) => const SizedBox(width: 10),
@@ -182,8 +182,11 @@ class _UpcomingPreview extends StatelessWidget {
                 color: const Color(0xFF25416F), borderRadius: BorderRadius.circular(16),
                 child: InkWell(borderRadius: BorderRadius.circular(16),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
-                  child: Padding(padding: const EdgeInsets.all(14), child: Column(
+                  child: Padding(padding: const EdgeInsets.all(12), child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if(e.posterImageUrl?.trim().isNotEmpty==true)
+                        SizedBox(height:68,width:double.infinity,child:ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(e.posterImageUrl!,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.event,color:Colors.white))))),
+                      if(e.featured)const Text('FEATURED',style:TextStyle(color:Color(0xFFFDE68A),fontSize:10,fontWeight:FontWeight.bold)),
                       Text(DateFormat('EEE, d MMM • h:mm a').format(e.startsAt.toLocal()), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 6),
                       Expanded(child: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700))),
