@@ -70,6 +70,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           const Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
           const SizedBox(height:10),
           DropdownButtonFormField<String>(
+            key:ValueKey(city),
             initialValue:city,
             isExpanded:true,
             decoration:const InputDecoration(labelText:'Vaishnava calendar location',prefixIcon:Icon(Icons.location_on_outlined)),
