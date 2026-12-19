@@ -12,6 +12,7 @@ void main() {
     expect(rows.single.title,'Festival, example');
     expect(rows.single.description,'First\nSecondline');
     expect(rows.single.time,isEmpty);
+    expect(rows.single.startsAt,isNull);
   });
   test('converts UTC timed event to chosen city including day rollover', () {
     final rows = parseObservances(
@@ -20,6 +21,7 @@ void main() {
     );
     expect(rows.single.day,DateTime(2026,12,20));
     expect(rows.single.time,'04:30 – 06:00');
+    expect(rows.single.startsAt!.isAtSameMomentAs(DateTime.utc(2026,12,19,23)),isTrue);
   });
   test('uses summer time in London', () {
     final rows = parseObservances(
@@ -27,6 +29,10 @@ void main() {
       'London, UK',
     );
     expect(rows.single.time,'07:00 – 09:00');
+  });
+  test('expanded locations have valid time zones', () {
+    expect(calendarCities.length,greaterThan(50));
+    for(final city in calendarCities.keys){expect(()=>calendarZone(city),returnsNormally);}
   });
   test('rejects non-calendar responses', () {
     expect(()=>parseObservances('<html>Unavailable</html>','London, UK'),throwsFormatException);
