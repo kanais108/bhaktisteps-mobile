@@ -183,15 +183,14 @@ class _MainScreenState extends State<MainScreen> {
             padding:const EdgeInsets.fromLTRB(8,6,8,4),
             child:Row(children:List.generate(tabs.length,(tabIndex){
               final tab=tabs[tabIndex],selected=index==tabIndex;
+              void activate(){if(index!=tabIndex){HapticFeedback.selectionClick();changeTab(tabIndex);}}
               return Expanded(child:Semantics(
-                button:true,selected:selected,label:_labelForTab(tab),excludeSemantics:true,
+                button:true,selected:selected,label:_labelForTab(tab),excludeSemantics:true,onTap:activate,
                 child:Material(
                   color:Colors.transparent,
                   child:InkWell(
                     borderRadius:BorderRadius.circular(16),
-                    onTap:(){
-                      if(index!=tabIndex){HapticFeedback.selectionClick();changeTab(tabIndex);}
-                    },
+                    onTap:activate,
                     child:Padding(
                       padding:const EdgeInsets.symmetric(horizontal:2,vertical:5),
                       child:Column(mainAxisSize:MainAxisSize.min,children:[
