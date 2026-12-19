@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:convert';
 import 'native_vani_player.dart';
+import 'saved_vani_screen.dart';
 import '../users/user_session_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class VaniScreen extends StatelessWidget {
+class VaniScreen extends ConsumerWidget {
  const VaniScreen({super.key});
  static const sources=[
   ('Audio archive','Lectures, conversations, morning walks and songs','https://vanimedia.org/wiki/Audio'),
@@ -15,9 +16,11 @@ class VaniScreen extends StatelessWidget {
   ('Vanimedia','Explore devotional media and Nectar Drops','https://vanimedia.org/wiki/Main_Page'),
   ('Vaniquotes','Explore teachings by topic','https://vaniquotes.org/wiki/Main_Page'),
  ];
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFFFFFCF6),appBar:AppBar(title:const Text('Srila Prabhupada Vani')),body:ListView(padding:const EdgeInsets.all(16),children:[
+ @override Widget build(BuildContext context,WidgetRef ref)=>Scaffold(backgroundColor:const Color(0xFFFFFCF6),appBar:AppBar(title:const Text('Srila Prabhupada Vani')),body:ListView(padding:const EdgeInsets.all(16),children:[
   Card(color:const Color(0xFF25416F),child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.headphones,color:Colors.white,size:36),const SizedBox(height:12),const Text('Hear from Srila Prabhupada',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.bold)),const SizedBox(height:8),const Text('Explore authentic recordings and transcripts from the official Vani websites.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w500))]))),
   const SizedBox(height:16),
+  Card(child:ListTile(leading:const Icon(Icons.favorite_outline,color:Color(0xFF25416F)),title:const Text('My Vani'),subtitle:const Text('Favourites and recently played recordings'),trailing:const Icon(Icons.chevron_right),onTap:(){final user=ref.read(selectedUserProvider);if(user!=null)Navigator.push(context,MaterialPageRoute(builder:(_)=>SavedVaniScreen(userId:user.id)));})),
+  const SizedBox(height:12),
   ...sources.map((s)=>Card(child:ListTile(leading:const Icon(Icons.play_circle_outline,color:Color(0xFF25416F)),title:Text(s.$1),subtitle:Text(s.$2),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_VaniBrowser(title:s.$1,url:s.$3)))))),
   const Padding(padding:EdgeInsets.all(12),child:Text('Open an audio recording, then tap the headphones icon to use native playback when a supported audio link is available.',style:TextStyle(fontSize:12,color:Color(0xFF475569),fontWeight:FontWeight.w500))),
  ]));
