@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../core/constants/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -57,10 +59,8 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  static const Color primary = Color(0xFF2F6FED);
-  static const Color primaryDark = Color(0xFF1E4ED8);
-  static const Color textMuted = Color(0xFF64748B);
-  static const Color navBg = Colors.white;
+  static const Color primary = AppColors.primary;
+  static const Color textMuted = AppColors.textSecondary;
 
   int index = 0;
 
@@ -172,84 +172,50 @@ class _MainScreenState extends State<MainScreen> {
 
     return Scaffold(
       body: _screenForTab(tabs[index]),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          child: Container(
-            decoration: BoxDecoration(
-              color: navBg,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: primary.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Row(
-              children: List.generate(tabs.length, (tabIndex) {
-                final tab = tabs[tabIndex];
-                final selected = index == tabIndex;
-
-                return Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => changeTab(tabIndex),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 2,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: selected
-                            ? const LinearGradient(
-                                colors: [primary, primaryDark],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : null,
-                        color: selected ? null : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _iconForTab(tab, selected),
-                            color: selected ? Colors.white : textMuted,
-                            size: 24,
+      bottomNavigationBar: DecoratedBox(
+        decoration:const BoxDecoration(
+          color:Colors.white,
+          border:Border(top:BorderSide(color:AppColors.border)),
+        ),
+        child:SafeArea(
+          top:false,
+          child:Padding(
+            padding:const EdgeInsets.fromLTRB(8,6,8,4),
+            child:Row(children:List.generate(tabs.length,(tabIndex){
+              final tab=tabs[tabIndex],selected=index==tabIndex;
+              return Expanded(child:Semantics(
+                button:true,selected:selected,label:_labelForTab(tab),excludeSemantics:true,
+                child:Material(
+                  color:Colors.transparent,
+                  child:InkWell(
+                    borderRadius:BorderRadius.circular(16),
+                    onTap:(){
+                      if(index!=tabIndex){HapticFeedback.selectionClick();changeTab(tabIndex);}
+                    },
+                    child:Padding(
+                      padding:const EdgeInsets.symmetric(horizontal:2,vertical:5),
+                      child:Column(mainAxisSize:MainAxisSize.min,children:[
+                        AnimatedContainer(
+                          duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
+                          padding:const EdgeInsets.symmetric(horizontal:13,vertical:5),
+                          decoration:BoxDecoration(
+                            color:selected?AppColors.primarySoft:Colors.transparent,
+                            borderRadius:BorderRadius.circular(18),
                           ),
-                          const SizedBox(height: 4),
-                          FittedBox(fit: BoxFit.scaleDown, child: Text(
-                            _labelForTab(tab),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: selected ? Colors.white : textMuted,
-                            ),
-                          )),
-                        ],
-                      ),
+                          child:Icon(_iconForTab(tab,selected),color:selected?primary:textMuted,size:24),
+                        ),
+                        const SizedBox(height:4),
+                        FittedBox(fit:BoxFit.scaleDown,child:Text(_labelForTab(tab),
+                          maxLines:1,style:TextStyle(
+                            fontSize:11,fontWeight:selected?FontWeight.w800:FontWeight.w600,
+                            color:selected?primary:textMuted,
+                          ))),
+                      ]),
                     ),
                   ),
-                );
-              }),
-            ),
+                ),
+              ));
+            })),
           ),
         ),
       ),
