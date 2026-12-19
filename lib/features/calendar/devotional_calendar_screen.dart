@@ -20,6 +20,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
   DateTime selected=DateTime.now();
   late DateTime month=DateTime(selected.year,selected.month);
   String filter='All';
+  bool agenda=false;
   String? city;
   Future<List<Observance>>? observances;
 
@@ -64,6 +65,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
     final first=DateTime(month.year,month.month,1);
     final count=DateTime(month.year,month.month+1,0).day;
     final offset=first.weekday-1;
+    final today=city==null?DateTime.now():tz.TZDateTime.now(calendarZone(city!));
     return Scaffold(
       backgroundColor:const Color(0xFFFFFCF6),
       appBar:AppBar(title:const Text('Devotional Calendar'),actions:[IconButton(tooltip:'Refresh',onPressed:_refresh,icon:const Icon(Icons.refresh))]),
@@ -74,6 +76,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
         final festivalList=showVani&&snapshot.connectionState==ConnectionState.done&&!snapshot.hasError?(snapshot.data??<Observance>[]):<Observance>[];
         final daily=visible.where((e)=>onDay(selected,e.startsAt,e.endsAt)).toList();
         final dailyVani=festivalList.where((e)=>sameDay(selected,e.day)).toList();
+        final agendaDays=List.generate(count,(i)=>DateTime(month.year,month.month,i+1)).where((day)=>visible.any((e)=>onDay(day,e.startsAt,e.endsAt))||festivalList.any((e)=>sameDay(day,e.day))).toList();
         return ListView(padding:const EdgeInsets.all(16),children:[
           const Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
           const SizedBox(height:10),
@@ -102,26 +105,47 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           if(snapshot.hasError)TextButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:const Text('Could not load Vaishnava calendar. Retry')),
           if(events.isLoading)const LinearProgressIndicator(),
           if(events.hasError)TextButton(onPressed:()=>ref.invalidate(eventsProvider),child:const Text('Could not load congregation programmes. Retry')),
+          Wrap(spacing:8,children:[ChoiceChip(label:const Text('Month'),avatar:const Icon(Icons.calendar_month_outlined,size:16),selected:!agenda,onSelected:(_)=>setState(()=>agenda=false)),ChoiceChip(label:const Text('Agenda'),avatar:const Icon(Icons.view_agenda_outlined,size:16),selected:agenda,onSelected:(_)=>setState(()=>agenda=true))]),
+          const SizedBox(height:8),
           Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
             Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
               IconButton(tooltip:'Previous month',onPressed:()=>_changeMonth(-1),icon:const Icon(Icons.chevron_left)),
               Flexible(child:Text(DateFormat('MMMM yyyy').format(month),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:18))),
               IconButton(tooltip:'Next month',onPressed:()=>_changeMonth(1),icon:const Icon(Icons.chevron_right)),
             ]),
+            if(!agenda)...[
             Row(children:['M','T','W','T','F','S','S'].map((d)=>Expanded(child:Center(child:Text(d,style:const TextStyle(color:Color(0xFF475569),fontWeight:FontWeight.w700))))).toList()),
-            GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7),itemCount:offset+count,itemBuilder:(context,i){
+            GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7,mainAxisExtent:42+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,30.0).toDouble()),itemCount:offset+count,itemBuilder:(context,i){
               if(i<offset)return const SizedBox.shrink();
               final day=DateTime(month.year,month.month,i-offset+1);
               final active=sameDay(day,selected);
+              final isToday=sameDay(day,today);
               final local=visible.any((e)=>onDay(day,e.startsAt,e.endsAt));
               final festival=festivalList.any((e)=>sameDay(day,e.day));
-              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?const Color(0xFF25416F):Colors.transparent,borderRadius:BorderRadius.circular(10),border:isToday&&!active?Border.all(color:const Color(0xFF9A5B19),width:1.5):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
                 Text('${day.day}',style:TextStyle(color:active?Colors.white:const Color(0xFF1E293B),fontWeight:FontWeight.w600)),
                 Row(mainAxisAlignment:MainAxisAlignment.center,children:[
                   if(local)Icon(Icons.circle,size:6,color:active?Colors.white:const Color(0xFF2563EB)),
                   if(festival)Icon(Icons.circle,size:6,color:active?const Color(0xFFFDE68A):const Color(0xFFB45309)),
                 ]),
               ]))));
+            }),
+            ]else if(agendaDays.isEmpty)
+              const Padding(padding:EdgeInsets.all(16),child:Text('No loaded programmes or observances for this month.'))
+            else ...agendaDays.map((day){
+              final festivalNames=festivalList.where((e)=>sameDay(day,e.day)).map((e)=>e.title).toList();
+              final programmeNames=visible.where((e)=>onDay(day,e.startsAt,e.endsAt)).map((e)=>e.title).toList();
+              final names=[...festivalNames,...programmeNames];
+              return Padding(padding:const EdgeInsets.only(top:8),child:ListTile(
+                contentPadding:const EdgeInsets.symmetric(horizontal:8,vertical:5),
+                shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),
+                tileColor:const Color(0xFFF8F6F1),
+                leading:Container(width:44,padding:const EdgeInsets.symmetric(vertical:5),decoration:BoxDecoration(color:const Color(0xFFE9EFF8),borderRadius:BorderRadius.circular(9)),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(DateFormat('EEE').format(day),style:const TextStyle(fontSize:10,color:Color(0xFF25416F))),Text('${day.day}',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17,color:Color(0xFF25416F)))])),
+                title:Text(names.first,maxLines:2,overflow:TextOverflow.ellipsis),
+                subtitle:Text('${festivalNames.length} observances · ${programmeNames.length} programmes'),
+                trailing:const Icon(Icons.chevron_right),
+                onTap:()=>setState((){selected=day;agenda=false;}),
+              ));
             }),
           ]))),
           Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:(){final c=city;final now=c==null?DateTime.now():tz.TZDateTime.now(calendarZone(c));setState((){if(month.year!=now.year&&c!=null)observances=loadObservances(c,now.year);selected=DateTime(now.year,now.month,now.day);month=DateTime(now.year,now.month);});},icon:const Icon(Icons.today_outlined),label:const Text('Today'))),
@@ -131,13 +155,13 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           const SizedBox(height:12),
           Text(DateFormat('EEEE, d MMMM').format(selected),style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
           if(daily.isEmpty&&dailyVani.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('No loaded events for this day.')),
-          ...dailyVani.map((e)=>Card(child:ListTile(
+          ...dailyVani.map((e)=>Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
             leading:const Icon(Icons.wb_sunny_outlined,color:Color(0xFFB45309)),
             title:Text(e.title),
             subtitle:Text([if(e.time.isNotEmpty)e.time,city??'',if(e.description.isNotEmpty)e.description].join('\n')),
             isThreeLine:e.description.isNotEmpty,
           ))),
-          ...daily.map((e)=>Card(child:ListTile(
+          ...daily.map((e)=>Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
             leading:Icon(e.groupId==null?Icons.event:Icons.groups,color:const Color(0xFF25416F)),
             title:Text(e.title),
             subtitle:Text('${DateFormat('d MMM, HH:mm').format(e.startsAt.toLocal())} – ${DateFormat('d MMM, HH:mm').format(e.endsAt.toLocal())}\n${e.locationName??''}'),
