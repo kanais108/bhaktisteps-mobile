@@ -6,6 +6,10 @@ import '../events/events_provider.dart';
 import '../events/event_detail_screen.dart';
 import '../../data/models/event_model.dart';
 import 'observance_service.dart';
+import 'calendar_location_screen.dart';
+import 'calendar_reminders_screen.dart';
+import 'today_devotional_card.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class DevotionalCalendarScreen extends ConsumerStatefulWidget {
   const DevotionalCalendarScreen({super.key});
@@ -25,13 +29,16 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
     final p=await SharedPreferences.getInstance();
     final saved=p.getString('devotional.calendar.city');
     if(!mounted||city!=null||!calendarCities.containsKey(saved))return;
-    setState((){city=saved;observances=loadObservances(saved!,month.year);});
+    final local=tz.TZDateTime.now(calendarZone(saved!));
+    setState((){city=saved;selected=DateTime(local.year,local.month,local.day);month=DateTime(local.year,local.month);observances=loadObservances(saved!,month.year);});
   }
   Future<void> _chooseCity(String? value)async{
     if(value==null)return;
-    setState((){city=value;observances=loadObservances(value,month.year);});
+    final local=tz.TZDateTime.now(calendarZone(value));
+    setState((){city=value;selected=DateTime(local.year,local.month,local.day);month=DateTime(local.year,local.month);observances=loadObservances(value,month.year);});
     final p=await SharedPreferences.getInstance();
     await p.setString('devotional.calendar.city',value);
+    if(mounted){ref.invalidate(calendarLocationProvider);ref.invalidate(todayObservancesProvider);}
   }
   void _changeMonth(int delta){
     final next=DateTime(month.year,month.month+delta);
@@ -69,14 +76,24 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
         return ListView(padding:const EdgeInsets.all(16),children:[
           const Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:Color(0xFF25416F))),
           const SizedBox(height:10),
-          DropdownButtonFormField<String>(
-            key:ValueKey(city),
-            initialValue:city,
-            isExpanded:true,
-            decoration:const InputDecoration(labelText:'Vaishnava calendar location',prefixIcon:Icon(Icons.location_on_outlined)),
-            items:calendarCities.keys.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),
-            onChanged:_chooseCity,
-          ),
+          Card(child:ListTile(
+            leading:const Icon(Icons.location_on_outlined,color:Color(0xFF25416F)),
+            title:Text(city??'Choose calendar location'),
+            subtitle:const Text('Search city, country or recent locations'),
+            trailing:const Icon(Icons.chevron_right),
+            onTap:()async{
+              final value=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>CalendarLocationScreen(selected:city)));
+              if(mounted&&value!=null)await _chooseCity(value);
+            },
+          )),
+          const SizedBox(height:8),
+          Card(child:ListTile(
+            leading:const Icon(Icons.notifications_outlined,color:Color(0xFF25416F)),
+            title:const Text('Calendar reminders'),
+            subtitle:const Text('Schedule or clear upcoming reminders'),
+            trailing:const Icon(Icons.chevron_right),
+            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarRemindersScreen(city:city,events:allEvents))),
+          )),
           const Padding(padding:EdgeInsets.symmetric(vertical:8),child:Text('Observances use the selected city time. Congregation programmes use your device time.')),
           if(city==null)const Text('Select a city to view Vaishnava observances.'),
           if(city!=null&&(month.year<2026||month.year>2027))const Text('Published observance files are available for 2026 and 2027 only.'),
