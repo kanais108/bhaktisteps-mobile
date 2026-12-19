@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'events_provider.dart';
-import 'widgets/event_poster.dart';
+import 'event_actions.dart';
 
 class EventDetailScreen extends ConsumerWidget {
   final String eventId;
@@ -13,7 +13,7 @@ class EventDetailScreen extends ConsumerWidget {
   static const Color background = Color(0xFFF8FAFC);
   static const Color primary = Color(0xFF2F6FED);
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF475569);
   static const Color accent = Color(0xFFF59E0B);
 
   @override
@@ -83,7 +83,8 @@ class EventDetailScreen extends ConsumerWidget {
                                 tag: event.posterImageUrl!,
                                 child: Image.network(
                                   event.posterImageUrl!,
-                                  fit: BoxFit.cover,
+                                  fit: BoxFit.contain,
+                                  errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.image_not_supported_outlined,color:Colors.white,size:48)),
                                 ),
                               ),
                               DecoratedBox(
@@ -180,7 +181,7 @@ class EventDetailScreen extends ConsumerWidget {
                             const Divider(height: 24),
                             _InfoRow(
                               icon: Icons.schedule_rounded,
-                              title: 'Time',
+                              title: 'Time (device time zone)',
                               value:
                                   '${DateFormat('hh:mm a').format(start)} - ${DateFormat('hh:mm a').format(end)}',
                             ),
@@ -226,6 +227,8 @@ class EventDetailScreen extends ConsumerWidget {
                         ),
                       ],
 
+                      const SizedBox(height:14),
+                      EventActions(event:event),
                       const SizedBox(height: 22),
 
                       SizedBox(
