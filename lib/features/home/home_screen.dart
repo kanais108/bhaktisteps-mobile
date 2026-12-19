@@ -9,6 +9,8 @@ import '../library/library_screen.dart';
 import '../calendar/devotional_calendar_screen.dart';
 import '../vani/vani_screen.dart';
 import '../events/events_provider.dart';
+import '../events/event_detail_screen.dart';
+import '../../data/models/event_model.dart';
 import '../sadhana/sadhana_today_provider.dart';
 import '../../navigation/app_router.dart';
 import '../users/user_session_provider.dart';
@@ -24,7 +26,7 @@ class HomeScreen extends ConsumerWidget {
   static const Color background = Color(0xFFF8FAFC);
   static const Color cardBg = Colors.white;
   static const Color textDark = Color(0xFF1E293B);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF475569);
   static const Color accent = Color(0xFFF59E0B);
   static const Color leaf = Color(0xFF16A34A);
   static const Color drawerPurple = Color(0xFF1E3A8A);
@@ -55,14 +57,27 @@ class HomeScreen extends ConsumerWidget {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const _Header(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 14),
+                      const _DevotionalShortcuts(),
+                      const SizedBox(height: 14),
+                      const _SectionTitleImpl(
+                        title: 'Upcoming Events',
+                        subtitle: 'Programs and gatherings ahead',
+                      ),
+                      const SizedBox(height: 10),
+                      _UpcomingPreview(eventsAsync: eventsAsync),
+                      const SizedBox(height: 14),
                       const _DailyBlessingCard(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+                      const _SadhanaStatusCard(),
+                      const SizedBox(height: 14),
+                      const _DashboardCards(),
+                      const SizedBox(height: 14),
                       Card(
                         color: const Color(0xFFFFF3DC),
                         child: ListTile(
@@ -75,87 +90,15 @@ class HomeScreen extends ConsumerWidget {
                           )),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const _SadhanaStatusCard(),
-                      const SizedBox(height: 18),
-                      const _DashboardCards(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 22),
                       const _SectionTitleImpl(
                         title: 'Quick Actions',
-                        subtitle: 'Everything you need for today',
-                      ),
-                      const SizedBox(height: 16),
-                      const _QuickActionsGrid(),
-                      const SizedBox(height:16),
-                      Card(child:ListTile(leading:const Icon(Icons.calendar_month,color:primary),title:const Text('Devotional Calendar'),subtitle:const Text('Local and group programmes'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DevotionalCalendarScreen())))),
-                      const SizedBox(height:8),
-                      Card(child:ListTile(leading:const Icon(Icons.headphones,color:primary),title:const Text('Srila Prabhupada Vani'),subtitle:const Text('Hear lectures and explore recordings'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VaniScreen())))),
-                      const SizedBox(height: 28),
-                      const _SectionTitleImpl(
-                        title: 'Upcoming Events',
-                        subtitle: 'Programs and gatherings ahead',
+                        subtitle: 'More tools for your seva',
                       ),
                       const SizedBox(height: 12),
+                      const _QuickActionsGrid(),
+                      const SizedBox(height: 20),
                     ],
-                  ),
-                ),
-              ),
-              eventsAsync.when(
-                data: (events) {
-                  final now = DateTime.now();
-
-                  final upcomingEvents =
-                      events
-                          .where((event) => event.isActive)
-                          .where((event) => event.endsAt.toLocal().isAfter(now))
-                          .toList()
-                        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-
-                  if (upcomingEvents.isEmpty) {
-                    return const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: _EmptyEventsCard(),
-                      ),
-                    );
-                  }
-
-                  return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    sliver: SliverList.separated(
-                      itemCount: upcomingEvents.length > 5
-                          ? 5
-                          : upcomingEvents.length,
-                      itemBuilder: (context, index) {
-                        final event = upcomingEvents[index];
-
-                        return _EventCard(
-                          title: event.title,
-                          category: _beautifyText(event.category),
-                          location:
-                              event.locationName ?? 'Location to be announced',
-                          startTime: DateFormat(
-                            'dd MMM yyyy • hh:mm a',
-                          ).format(event.startsAt.toLocal()),
-                          endTime: DateFormat(
-                            'hh:mm a',
-                          ).format(event.endsAt.toLocal()),
-                        );
-                      },
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    ),
-                  );
-                },
-                loading: () => const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: _LoadingEventsCard(),
-                  ),
-                ),
-                error: (error, _) => SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _ErrorEventsCard(error: error.toString()),
                   ),
                 ),
               ),
@@ -166,14 +109,89 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  static String _beautifyText(String value) {
-    return value
-        .split('_')
-        .map((word) {
-          if (word.isEmpty) return word;
-          return word[0].toUpperCase() + word.substring(1).toLowerCase();
-        })
-        .join(' ');
+
+}
+
+class _DevotionalShortcuts extends StatelessWidget {
+  const _DevotionalShortcuts();
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = [
+      (Icons.headphones_rounded, 'Prabhupada Vani', 'Hear & remember', const Color(0xFF78350F), const Color(0xFFFFEDD5), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VaniScreen()))),
+      (Icons.calendar_month_rounded, 'Calendar', 'Festivals & events', const Color(0xFF1E3A8A), const Color(0xFFDBEAFE), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DevotionalCalendarScreen()))),
+      (Icons.self_improvement_rounded, 'My Sadhana', 'Daily practice', const Color(0xFF166534), const Color(0xFFDCFCE7), () => MainScreen.of(context)?.goToTab(AppTab.sadhana)),
+      (Icons.menu_book_rounded, 'Spiritual Library', 'Read & study', const Color(0xFF581C87), const Color(0xFFF3E8FF), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryScreen()))),
+    ];
+    Widget tile(int index) {
+      final e = entries[index];
+      return Expanded(child: Material(
+        color: e.$5,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () { HapticFeedback.lightImpact(); e.$6(); },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(e.$1, color: e.$4, size: 25),
+              const SizedBox(height: 7),
+              Text(e.$2, style: TextStyle(color: e.$4, fontSize: 14, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(e.$3, style: TextStyle(color: e.$4, fontSize: 12, fontWeight: FontWeight.w500)),
+            ]),
+          ),
+        ),
+      ));
+    }
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [tile(0), const SizedBox(width: 10), tile(1)]),
+      const SizedBox(height: 10),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [tile(2), const SizedBox(width: 10), tile(3)]),
+    ]);
+  }
+}
+
+class _UpcomingPreview extends StatelessWidget {
+  final AsyncValue<List<EventModel>> eventsAsync;
+  const _UpcomingPreview({required this.eventsAsync});
+  @override
+  Widget build(BuildContext context) {
+    return eventsAsync.when(
+      loading: () => const _LoadingEventsCard(),
+      error: (e, _) => _ErrorEventsCard(error: e.toString()),
+      data: (events) {
+        final now = DateTime.now();
+        final upcoming = events.where((e) => e.isActive && e.endsAt.isAfter(now)).toList()
+          ..sort((a,b) => a.startsAt.compareTo(b.startsAt));
+        if (upcoming.isEmpty) return const _EmptyEventsCard();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(height: 128, child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: upcoming.length.clamp(0, 5).toInt(),
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final e = upcoming[i];
+              return SizedBox(width: 260, child: Material(
+                color: const Color(0xFF25416F), borderRadius: BorderRadius.circular(16),
+                child: InkWell(borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
+                  child: Padding(padding: const EdgeInsets.all(14), child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(DateFormat('EEE, d MMM • h:mm a').format(e.startsAt.toLocal()), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 6),
+                      Expanded(child: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700))),
+                      Text(e.locationName ?? 'View programme details', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    ],
+                  )),
+                ),
+              ));
+            },
+          )),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => MainScreen.of(context)?.goToTab(AppTab.events), child: const Text('View all events'))),
+        ]);
+      },
+    );
   }
 }
 
@@ -774,20 +792,6 @@ class _QuickActionsGrid extends ConsumerWidget {
           onTap: () => MainScreen.of(context)?.goToTab(AppTab.attendance),
         ),
       _ActionConfig(
-        icon: Icons.self_improvement_rounded,
-        title: 'Sadhana',
-        subtitle: 'Submit daily practice',
-        color: const Color(0xFF7C3AED),
-        onTap: () => MainScreen.of(context)?.goToTab(AppTab.sadhana),
-      ),
-      _ActionConfig(
-        icon: Icons.menu_book_rounded,
-        title: 'Books',
-        subtitle: 'Read and track progress',
-        color: const Color(0xFF9A5B24),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryScreen())),
-      ),
-      _ActionConfig(
         icon: Icons.person_rounded,
         title: 'Profile',
         subtitle: 'View your details',
@@ -950,126 +954,6 @@ class _ActionItemState extends State<_ActionItem> {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EventCard extends StatelessWidget {
-  final String title;
-  final String category;
-  final String location;
-  final String startTime;
-  final String endTime;
-
-  const _EventCard({
-    required this.title,
-    required this.category,
-    required this.location,
-    required this.startTime,
-    required this.endTime,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-      decoration: BoxDecoration(
-        color: HomeScreen.cardBg,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: HomeScreen.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(
-                Icons.calendar_month_rounded,
-                color: HomeScreen.primaryDark,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    category,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: HomeScreen.primaryDark,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: HomeScreen.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 16,
-                        color: HomeScreen.textMuted,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          location,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: HomeScreen.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        size: 16,
-                        color: HomeScreen.textMuted,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '$startTime  •  $endTime',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: HomeScreen.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );
