@@ -55,7 +55,7 @@ class SavedSadhanaSummary extends StatelessWidget {
       .map(_number).whereType<int>().toList();
     final hearing=hearingParts.isEmpty?null:hearingParts.fold<int>(0,(sum,n)=>sum+n);
     final hasTarget=target!=null&&target>0&&rounds!=null;
-    final progress=hasTarget?(rounds/target).clamp(0.0,1.0).toDouble():null;
+    final progress=rounds!=null&&target!=null&&target>0?(rounds/target).clamp(0.0,1.0).toDouble():null;
     final submitted=entry!=null;
     final metrics=[
       _PracticeMetric(icon:Icons.self_improvement_rounded,label:'Chanting',
