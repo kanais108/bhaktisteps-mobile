@@ -8,6 +8,9 @@ class EventModel {
   final String eventMode;
   final String? locationName;
   final String? posterImageUrl;
+  final bool featured;
+  final String? meetingUrl,seriesId,rsvpStatus;
+  final bool supportsRsvp;
   final DateTime startsAt;
   final DateTime endsAt;
   final String attendanceMode;
@@ -25,6 +28,11 @@ class EventModel {
     required this.eventMode,
     this.locationName,
     this.posterImageUrl,
+    this.featured=false,
+    this.meetingUrl,
+    this.seriesId,
+    this.rsvpStatus,
+    this.supportsRsvp=false,
     required this.startsAt,
     required this.endsAt,
     required this.attendanceMode,
@@ -44,6 +52,11 @@ class EventModel {
       eventMode: json['eventMode'] as String,
       locationName: json['locationName'] as String?,
       posterImageUrl: json['posterImageUrl'] as String?,
+      featured:json['featured']==true,
+      meetingUrl:json['meetingUrl'] as String?,
+      seriesId:json['seriesId'] as String?,
+      rsvpStatus:json['rsvpStatus'] as String?,
+      supportsRsvp:json.containsKey('rsvpStatus'),
       startsAt: DateTime.parse(json['startsAt'] as String),
       endsAt: DateTime.parse(json['endsAt'] as String),
       attendanceMode: json['attendanceMode'] as String,
