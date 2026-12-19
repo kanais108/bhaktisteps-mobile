@@ -10,11 +10,11 @@ class EventDetailScreen extends ConsumerWidget {
 
   const EventDetailScreen({super.key, required this.eventId});
 
-  static const Color background = Color(0xFFF8FAFC);
-  static const Color primary = Color(0xFF2F6FED);
+  static const Color background = Color(0xFFFFFBF5);
+  static const Color primary = Color(0xFF25416F);
   static const Color textDark = Color(0xFF1E293B);
   static const Color textMuted = Color(0xFF475569);
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color accent = Color(0xFF9A5B19);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,7 +105,7 @@ class EventDetailScreen extends ConsumerWidget {
                       : Container(
                           decoration: const BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [primary, Color(0xFF1E4ED8)],
+                              colors: [primary, Color(0xFF172B4D)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -310,9 +310,9 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF2F6FED);
+    const primary = Color(0xFF25416F);
     const textDark = Color(0xFF1E293B);
-    const textMuted = Color(0xFF64748B);
+    const textMuted = Color(0xFF475569);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +386,7 @@ class _NotFoundState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFFFFBF5),
       appBar: AppBar(title: const Text('Event Details')),
       body: const Center(
         child: Text(
@@ -406,7 +406,7 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFFFFBF5),
       appBar: AppBar(title: const Text('Event Details')),
       body: Center(
         child: Padding(
