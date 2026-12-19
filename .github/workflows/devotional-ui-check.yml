@@ -23,4 +23,4 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test test/home_sadhana_card_test.dart test/event_actions_test.dart test/observance_service_test.dart test/daily_verse_test.dart
+      - run: flutter test test/home_sadhana_card_test.dart test/event_actions_test.dart test/observance_service_test.dart test/daily_verse_test.dart test/appearance_test.dart

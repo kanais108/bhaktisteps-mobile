@@ -12,7 +12,7 @@ final appearanceProvider = NotifierProvider<AppearanceController, AppAppearance>
 class AppearanceController extends Notifier<AppAppearance> {
   @override
   AppAppearance build() {
-    final saved = ref.watch(appearancePreferencesProvider)?.getString(appearancePreferenceKey);
+    final saved = ref.watch(appearancePreferencesProvider)?.get(appearancePreferenceKey);
     return AppAppearance.values.firstWhere(
       (theme) => theme.name == saved, orElse: () => AppAppearance.royal,
     );
