@@ -264,17 +264,49 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     final rounds=(int.tryParse(japaRoundsController.text)??0).clamp(0,64);
     final target=(int.tryParse(targetController.text)??16).clamp(1,64);
     final progress=(rounds/target).clamp(0.0,1.0).toDouble();
-    return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.palette.primarySoft,borderRadius:BorderRadius.circular(20)),
-      child:Row(children:[
-       TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:devotionalMotionDuration(context,milliseconds:350),builder:(context,value,_)=>SizedBox(width:70,height:70,child:Stack(alignment:Alignment.center,children:[
-         SizedBox.expand(child:CircularProgressIndicator(value:value,strokeWidth:7,backgroundColor:Colors.white,color:context.palette.primary)),
-         Text('${(value*100).round()}%',style: TextStyle(color:context.palette.primary,fontWeight:FontWeight.w800))
-       ]))),
-       const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('$rounds / $target rounds',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:textDark)),
-        Text(rounds>=target?'Daily target completed':'${target-rounds} rounds remaining',style:const TextStyle(color:textMuted))
-       ]))
-      ]));
+    final canAdjust=!isSubmitting&&hydratedEntryId!=null;
+    void adjust(int delta){
+      if(!canAdjust)return;
+      _dismissKeyboard();
+      final next=(rounds+delta).clamp(0,64);
+      setState(()=>japaRoundsController.text=next.toString());
+    }
+    return Container(
+      padding:const EdgeInsets.all(16),
+      decoration:BoxDecoration(color:context.palette.primarySoft,borderRadius:BorderRadius.circular(22)),
+      child:Column(children:[
+        Row(children:[
+          TweenAnimationBuilder<double>(
+            tween:Tween(end:progress),
+            duration:devotionalMotionDuration(context,milliseconds:350),
+            builder:(context,value,_)=>SizedBox(width:74,height:74,child:Stack(alignment:Alignment.center,children:[
+              SizedBox.expand(child:CircularProgressIndicator(value:value,strokeWidth:7,backgroundColor:Colors.white,color:context.palette.primary,strokeCap:StrokeCap.round)),
+              Padding(padding:const EdgeInsets.all(14),child:FittedBox(fit:BoxFit.scaleDown,child:Text('${(value*100).round()}%',style:TextStyle(color:context.palette.primary,fontWeight:FontWeight.w800)))),
+            ])),
+          ),
+          const SizedBox(width:14),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('$rounds / $target rounds',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:21,color:textDark)),
+            Text(rounds>=target?'Daily target completed':'${target-rounds} rounds remaining',style:const TextStyle(color:textMuted)),
+          ])),
+        ]),
+        const SizedBox(height:10),
+        Row(children:[
+          const Expanded(child:Text('Adjust rounds',style:TextStyle(fontWeight:FontWeight.w700,color:textDark))),
+          IconButton.filledTonal(
+            tooltip:'Remove one round',
+            onPressed:canAdjust&&rounds>0?()=>adjust(-1):null,
+            icon:const Icon(Icons.remove_rounded),
+          ),
+          const SizedBox(width:8),
+          IconButton.filled(
+            tooltip:'Add one round',
+            onPressed:canAdjust&&rounds<64?()=>adjust(1):null,
+            icon:const Icon(Icons.add_rounded),
+          ),
+        ]),
+      ]),
+    );
   }
   Widget _goalToggle(String title,bool? value,ValueChanged<bool> changed){
     return _practiceTile(title:title,subtitle:value==null?'Optional · not recorded':'Recorded for this date',value:value??false,activeColor:green,onChanged:changed);

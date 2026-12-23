@@ -20,7 +20,7 @@ submitting unwanted records or RSVPs for real users.
 - Home: change user, check current day and current week history, compare saved
   chanting/reading/hearing and the Record/Update Sadhana button. Check the
   four shortcuts and event carousel on narrow screens.
-- Sadhana: submit/edit a test entry, change date, chanting target, wake/sleep
+- Sadhana: submit/edit a test entry, change date, chanting target, quick round +/- controls (0–64), wake/sleep
   clock picker, optional fields, goals, notes, and clear form. Compare saved values.
 - Library: search, filters, grid/list, actual covers, resume and reading timer.
 - Vani: open archives and My Vani, resume supported audio, play/pause,

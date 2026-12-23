@@ -69,11 +69,11 @@ class SavedSadhanaSummary extends StatelessWidget {
     final metrics=[
       _PracticeMetric(icon:Icons.self_improvement_rounded,label:'Chanting',
         value:hasTarget?'$rounds/$target':rounds?.toString()??'—',
-        unit:'rounds',color:context.palette.accentInk,progress:progress),
+        unit:'rounds',color:context.palette.primary,progress:progress,featured:true),
       _PracticeMetric(icon:Icons.menu_book_outlined,label:'Reading',
-        value:reading?.toString()??'—',unit:'min',color:AppColors.success),
+        value:reading?.toString()??'—',unit:'min',color:AppColors.success,compact:true),
       _PracticeMetric(icon:Icons.headphones_rounded,label:'Hearing',
-        value:hearing?.toString()??'—',unit:'min',color:context.palette.primary),
+        value:hearing?.toString()??'—',unit:'min',color:context.palette.primary,compact:true),
     ];
     return Card(margin:EdgeInsets.zero,child:InkWell(
       borderRadius:BorderRadius.circular(18),
@@ -95,12 +95,15 @@ class SavedSadhanaSummary extends StatelessWidget {
           if(stack)return Column(children:metrics.map((metric)=>Padding(
             padding:const EdgeInsets.only(bottom:8),child:metric,
           )).toList());
-          return Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            for(var i=0;i<metrics.length;i++)...[
-              if(i>0)const SizedBox(width:8),
-              Expanded(child:metrics[i]),
-            ],
-          ]);
+          return IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Expanded(flex:5,child:metrics.first),
+            const SizedBox(width:10),
+            Expanded(flex:6,child:Column(children:[
+              Expanded(child:metrics[1]),
+              const SizedBox(height:10),
+              Expanded(child:metrics[2]),
+            ])),
+          ]));
         }),
         const SizedBox(height:14),
         SizedBox(width:double.infinity,child:FilledButton.icon(
@@ -118,34 +121,42 @@ class _PracticeMetric extends StatelessWidget {
   final String label,value,unit;
   final Color color;
   final double? progress;
-  const _PracticeMetric({required this.icon,required this.label,required this.value,required this.unit,required this.color,this.progress});
+  final bool compact, featured;
+  const _PracticeMetric({required this.icon,required this.label,required this.value,required this.unit,required this.color,this.progress,this.compact=false,this.featured=false});
+
   @override
-  Widget build(BuildContext context)=>Semantics(
-    label:'$label: $value $unit',
-    excludeSemantics:true,
-    child:Container(
+  Widget build(BuildContext context) {
+    final background=featured?context.palette.primarySoft:label=='Reading'?context.palette.practiceTile:context.palette.secondaryTile;
+    final detail=Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:compact?CrossAxisAlignment.start:CrossAxisAlignment.center,children:[
+      Text(value,textAlign:compact?TextAlign.start:TextAlign.center,style:TextStyle(color:color,fontSize:featured?24:19,fontWeight:FontWeight.w800,letterSpacing:-.4)),
+      Text(unit,style:const TextStyle(fontSize:11,color:AppColors.textSecondary)),
+      const SizedBox(height:3),
+      Text(label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:AppColors.textPrimary)),
+    ]);
+    return Semantics(label:'$label: $value $unit',excludeSemantics:true,child:Container(
       width:double.infinity,
-      padding:const EdgeInsets.symmetric(horizontal:5,vertical:10),
-      decoration:BoxDecoration(color:color.withValues(alpha:.065),borderRadius:BorderRadius.circular(14)),
-      child:Column(children:[
-        SizedBox(width:50,height:50,child:Stack(alignment:Alignment.center,children:[
-          if(progress!=null)TweenAnimationBuilder<double>(
+      constraints:BoxConstraints(minHeight:compact?88:0),
+      padding:const EdgeInsets.symmetric(horizontal:9,vertical:12),
+      decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(17)),
+      child:compact?Row(children:[
+        Icon(icon,color:color,size:25),
+        const SizedBox(width:9),
+        Expanded(child:detail),
+      ]):Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+        SizedBox(width:76,height:76,child:Stack(alignment:Alignment.center,children:[
+          if(progress!=null)SizedBox.expand(child:TweenAnimationBuilder<double>(
             tween:Tween<double>(end:progress!),
             duration:devotionalMotionDuration(context,milliseconds:350),
-            builder:(context,value,_)=>CircularProgressIndicator(value:value,strokeWidth:4,
-              backgroundColor:color.withValues(alpha:.14),color:color,strokeCap:StrokeCap.round)),
-          Icon(icon,color:color,size:24),
+            builder:(context,value,_)=>CircularProgressIndicator(value:value,strokeWidth:6,
+              backgroundColor:color.withValues(alpha:.14),color:color,strokeCap:StrokeCap.round))),
+          Icon(icon,color:color,size:32),
         ])),
-        const SizedBox(height:5),
-        Text(value,textAlign:TextAlign.center,style:TextStyle(color:color,fontSize:19,fontWeight:FontWeight.w800)),
-        Text(unit,style:const TextStyle(fontSize:11,color:AppColors.textSecondary)),
-        const SizedBox(height:5),
-        Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:AppColors.textPrimary)),
+        const SizedBox(height:6),
+        detail,
       ]),
-    ),
-  );
+    ));
+  }
 }
-
 
 /// Only uses dates returned by the saved history API. A future date is never
 /// shown as missed; unavailable history is not rendered by the caller.
