@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../members/member_sadhana_screen.dart';
@@ -84,14 +85,8 @@ class ProfileScreen extends ConsumerWidget {
       padding: padding ?? const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color:const Color(0xFFE2E8F0)),
       ),
       child: child,
     );
@@ -630,7 +625,7 @@ Please describe what happened:
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                 child: Column(
                   children: [
-                    Container(
+                    DevotionalReveal(child:Container(
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                       decoration: BoxDecoration(
@@ -642,52 +637,15 @@ Please describe what happened:
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(30),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _roleAccentColor(context, selectedUser.role,
-                            ).withOpacity(0.22),
-                            blurRadius: 24,
-                            offset: const Offset(0, 14),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(24),
                       ),
                       child: Column(
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.18),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Icons.self_improvement_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 11),
-                              const Expanded(
-                                child: Text(
-                                  'Hare Krishna',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
                           Stack(
                             children: [
                               Container(
-                                width: 96,
-                                height: 96,
+                                width: 80,
+                                height: 80,
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.20),
                                   borderRadius: BorderRadius.circular(32),
@@ -800,7 +758,7 @@ Please describe what happened:
                           ),
                         ],
                       ),
-                    ),
+                    )),
                     const SizedBox(height: 18),
                     _sectionCard(
                       padding: const EdgeInsets.symmetric(

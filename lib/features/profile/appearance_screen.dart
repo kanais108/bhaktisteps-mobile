@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import '../../core/theme/appearance_provider.dart';
 
 class AppearanceScreen extends ConsumerStatefulWidget {
@@ -37,7 +38,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
           const SizedBox(height: 6),
           const Text('Choose a colour theme. Changes apply immediately and are saved on this device.'),
           const SizedBox(height: 14),
-          _ThemePreview(palette: selected.palette, name: selected.label),
+          DevotionalReveal(child:_ThemePreview(palette: selected.palette, name: selected.label)),
           const SizedBox(height: 18),
           Text('Colour themes', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 10),
@@ -133,8 +134,8 @@ class _ThemeOption extends StatelessWidget {
               ]),
             ])),
             const SizedBox(width:8),
-            Icon(selected?Icons.check_circle_rounded:Icons.radio_button_unchecked,
-              color:selected?context.palette.primary:const Color(0xFF64748B),size:26),
+            AnimatedSwitcher(duration:devotionalMotionDuration(context),child:Icon(selected?Icons.check_circle_rounded:Icons.radio_button_unchecked,
+              key:ValueKey(selected), color:selected?context.palette.primary:const Color(0xFF64748B),size:26)),
           ]),
         )),
       ),

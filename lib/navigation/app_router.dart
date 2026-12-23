@@ -202,7 +202,12 @@ class _MainScreenState extends State<MainScreen> {
                             color:selected?context.palette.primarySoft:Colors.transparent,
                             borderRadius:BorderRadius.circular(18),
                           ),
-                          child:Icon(_iconForTab(tab,selected),color:selected?context.palette.primary:textMuted,size:24),
+                          child:AnimatedScale(
+                            scale:selected?1.06:1.0,
+                            duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:180),
+                            curve:Curves.easeOutCubic,
+                            child:Icon(_iconForTab(tab,selected),color:selected?context.palette.primary:textMuted,size:24),
+                          ),
                         ),
                         const SizedBox(height:4),
                         FittedBox(fit:BoxFit.scaleDown,child:Text(_labelForTab(tab),

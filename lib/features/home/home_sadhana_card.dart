@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/devotional_loading_card.dart';
 import '../../navigation/app_router.dart';
 import '../sadhana/sadhana_today_provider.dart';
+import '../sadhana/sadhana_history_provider.dart';
+import 'package:intl/intl.dart';
 
 /// Presentation-only summary of saved practices. No invented targets or hearing time.
 class HomeSadhanaCard extends ConsumerWidget {
@@ -15,6 +18,7 @@ class HomeSadhanaCard extends ConsumerWidget {
     final day=DateTime.now().toIso8601String().split('T').first;
     final entry=ref.watch(sadhanaEntryForDateProvider(day));
     final library=ref.watch(libraryMinutesProvider(day));
+    final history=ref.watch(sadhanaHistoryProvider);
     return entry.when(
       loading:()=>const DevotionalLoadingCard(label:'Loading today’s sadhana'),
       error:(_,__)=>Card(child:ListTile(
@@ -26,10 +30,12 @@ class HomeSadhanaCard extends ConsumerWidget {
           ref.invalidate(libraryMinutesProvider(day));
         }),
       )),
-      data:(saved)=>SavedSadhanaSummary(
+      data:(saved)=>DevotionalReveal(child:SavedSadhanaSummary(
         entry:saved,libraryMinutes:library.asData?.value,
+        recordedDays:history.asData?.value,
+        today:DateTime.now(),
         onOpen:()=>MainScreen.of(context)?.goToTab(AppTab.sadhana),
-      ),
+      )),
     );
   }
 }
@@ -38,7 +44,9 @@ class SavedSadhanaSummary extends StatelessWidget {
   final Map<String,dynamic>? entry;
   final int? libraryMinutes;
   final VoidCallback onOpen;
-  const SavedSadhanaSummary({super.key,required this.entry,required this.libraryMinutes,required this.onOpen});
+  final List<dynamic>? recordedDays;
+  final DateTime? today;
+  const SavedSadhanaSummary({super.key,required this.entry,required this.libraryMinutes,required this.onOpen,this.recordedDays,this.today});
 
   int? _number(String field){
     final value=entry?[field];
@@ -67,7 +75,7 @@ class SavedSadhanaSummary extends StatelessWidget {
       _PracticeMetric(icon:Icons.headphones_rounded,label:'Hearing',
         value:hearing?.toString()??'—',unit:'min',color:context.palette.primary),
     ];
-    return Card(child:InkWell(
+    return Card(margin:EdgeInsets.zero,child:InkWell(
       borderRadius:BorderRadius.circular(18),
       onTap:onOpen,
       child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -77,6 +85,10 @@ class SavedSadhanaSummary extends StatelessWidget {
         ]),
         const SizedBox(height:5),
         Text(submitted?'Practice recorded':'Daily entry not submitted',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:submitted?AppColors.success:AppColors.textSecondary)),
+        if(recordedDays!=null)...[
+          const SizedBox(height:12),
+          WeeklyPracticeStrip(today:today??DateTime.now(),history:recordedDays!,todaySubmitted:submitted),
+        ],
         const SizedBox(height:14),
         LayoutBuilder(builder:(context,constraints){
           final stack=constraints.maxWidth<280||MediaQuery.textScalerOf(context).scale(14)>19;
@@ -90,12 +102,12 @@ class SavedSadhanaSummary extends StatelessWidget {
             ],
           ]);
         }),
-        const SizedBox(height:8),
-        const Divider(),
-        Row(children:[
-           Expanded(child:Text('View or update your practice',style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,color:context.palette.primary))),
-           Icon(Icons.chevron_right,color:context.palette.primary),
-        ]),
+        const SizedBox(height:14),
+        SizedBox(width:double.infinity,child:FilledButton.icon(
+          onPressed:onOpen,
+          icon:Icon(submitted?Icons.edit_note_rounded:Icons.add_rounded),
+          label:Text(submitted?'Update Sadhana':'Record Sadhana'),
+        )),
       ])),
     ));
   }
@@ -117,8 +129,11 @@ class _PracticeMetric extends StatelessWidget {
       decoration:BoxDecoration(color:color.withValues(alpha:.065),borderRadius:BorderRadius.circular(14)),
       child:Column(children:[
         SizedBox(width:50,height:50,child:Stack(alignment:Alignment.center,children:[
-          if(progress!=null)CircularProgressIndicator(value:progress,strokeWidth:4,
-            backgroundColor:color.withValues(alpha:.14),color:color),
+          if(progress!=null)TweenAnimationBuilder<double>(
+            tween:Tween<double>(end:progress!),
+            duration:devotionalMotionDuration(context,milliseconds:350),
+            builder:(context,value,_)=>CircularProgressIndicator(value:value,strokeWidth:4,
+              backgroundColor:color.withValues(alpha:.14),color:color,strokeCap:StrokeCap.round)),
           Icon(icon,color:color,size:24),
         ])),
         const SizedBox(height:5),
@@ -129,4 +144,56 @@ class _PracticeMetric extends StatelessWidget {
       ]),
     ),
   );
+}
+
+
+/// Only uses dates returned by the saved history API. A future date is never
+/// shown as missed; unavailable history is not rendered by the caller.
+class WeeklyPracticeStrip extends StatelessWidget {
+  const WeeklyPracticeStrip({super.key,required this.today,required this.history,required this.todaySubmitted});
+  final DateTime today;
+  final List<dynamic> history;
+  final bool todaySubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final date=DateTime(today.year,today.month,today.day);
+    final monday=DateTime(date.year,date.month,date.day-date.weekday+1);
+    final saved=<String>{
+      for(final row in history)
+        if(row is Map && row['entryDate'] is String && DateTime.tryParse(row['entryDate'] as String)!=null)
+          (row['entryDate'] as String).split('T').first,
+      if(todaySubmitted) DateFormat('yyyy-MM-dd').format(date),
+    };
+    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('This week',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+      const SizedBox(height:8),
+      Row(children:List.generate(7,(i){
+        final day=DateTime(monday.year,monday.month,monday.day+i);
+        final key=DateFormat('yyyy-MM-dd').format(day);
+        final future=day.isAfter(date);
+        final isToday=day==date;
+        final recorded=!future&&saved.contains(key);
+        return Expanded(child:Semantics(
+          label:'${DateFormat('EEEE, d MMMM').format(day)}: ${future?'Upcoming':recorded?'Recorded':'No entry shown'}',
+          excludeSemantics:true,
+          child:Column(children:[
+            Text(DateFormat('EEE').format(day).substring(0,1),style:TextStyle(
+              fontSize:11,color:isToday?context.palette.primary:AppColors.textSecondary,fontWeight:FontWeight.w700)),
+            const SizedBox(height:4),
+            AnimatedContainer(
+              duration:devotionalMotionDuration(context),
+              width:28,height:28,
+              decoration:BoxDecoration(
+                color:recorded?context.palette.primary:context.palette.background,
+                shape:BoxShape.circle,
+                border:isToday?Border.all(color:context.palette.primary,width:1.5):null),
+              child:Center(child:recorded?const Icon(Icons.check,size:17,color:Colors.white):
+                Text('${day.day}',style:TextStyle(fontSize:11,color:future?AppColors.textSecondary:context.palette.primary))),
+            ),
+          ]),
+        ));
+      })),
+    ]);
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter/services.dart';
 import '../library/library_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -265,7 +266,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     final progress=(rounds/target).clamp(0.0,1.0).toDouble();
     return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.palette.primarySoft,borderRadius:BorderRadius.circular(20)),
       child:Row(children:[
-       TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:Duration(milliseconds:MediaQuery.disableAnimationsOf(context)?0:450),builder:(context,value,_)=>SizedBox(width:70,height:70,child:Stack(alignment:Alignment.center,children:[
+       TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:devotionalMotionDuration(context,milliseconds:350),builder:(context,value,_)=>SizedBox(width:70,height:70,child:Stack(alignment:Alignment.center,children:[
          SizedBox.expand(child:CircularProgressIndicator(value:value,strokeWidth:7,backgroundColor:Colors.white,color:context.palette.primary)),
          Text('${(value*100).round()}%',style: TextStyle(color:context.palette.primary,fontWeight:FontWeight.w800))
        ]))),
@@ -555,18 +556,12 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
   }) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 18),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: white,
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.045),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: ExpansionTile(
         key: ValueKey('sadhana-$title'),
@@ -650,7 +645,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return AnimatedContainer(
-      duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context)?0:220),
+      duration: devotionalMotionDuration(context,milliseconds:220),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: value ? activeColor.withOpacity(0.10) : context.palette.background,
@@ -684,21 +679,6 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
     if (guruPuja) count++;
     if (bhagavatamClass) count++;
     return count;
-  }
-
-  String _statusMessage(bool done, int streak) {
-    if (done) {
-      if (streak >= 7) {
-        return 'Wonderful consistency! You can update today’s entry anytime.';
-      }
-      return 'Today is complete. You can still update your offering if needed.';
-    }
-
-    if (streak >= 7) {
-      return 'You are doing beautifully. Keep your streak alive today.';
-    }
-
-    return 'A little sincere effort every day creates deep spiritual strength.';
   }
 
   @override
@@ -859,7 +839,7 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                               ),
                               SizedBox(width: 12),
                               Text(
-                                'Checking today’s entry...',
+                                'Checking selected entry...',
                                 style: TextStyle(
                                   color: textMuted,
                                   fontWeight: FontWeight.w700,
@@ -868,130 +848,50 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             ],
                           ),
                         ),
-                      Container(
+                      DevotionalReveal(child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: todayDone
-                                ? const [Color(0xFFE8F7EC), Color(0xFFD8F5E1)]
-                                :  [context.palette.primary, context.palette.primaryDark],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: [
-                            BoxShadow(
-                              color: (todayDone ? green : context.palette.primary).withOpacity(
-                                0.18,
-                              ),
-                              blurRadius: 24,
-                              offset: const Offset(0, 14),
-                            ),
-                          ],
+                          color: context.palette.primary,
+                          borderRadius: BorderRadius.circular(24),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 54,
-                                  height: 54,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.20),
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  child: Icon(
-                                    todayDone
-                                        ? Icons.edit_note_rounded
-                                        : Icons.self_improvement_rounded,
-                                    color: todayDone ? green : Colors.white,
-                                    size: 28,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        todayDone
-                                            ? 'Today’s offering is editable'
-                                            : 'Nourish your daily practice',
-                                        style: TextStyle(
-                                          color: todayDone
-                                              ? textDark
-                                              : Colors.white,
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                          height: 1.1,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        _statusMessage(todayDone, streakCount),
-                                        style: TextStyle(
-                                          color: todayDone
-                                              ? textMuted
-                                              : Colors.white.withOpacity(0.92),
-                                          fontSize: 13.5,
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _SummaryStat(
-                                    label: 'Current streak',
-                                    value:
-                                        '$streakCount day${streakCount == 1 ? '' : 's'}',
-                                    icon: Icons.local_fire_department_rounded,
-                                    iconColor: context.palette.accentInk,
-                                    background: Colors.white.withOpacity(
-                                      todayDone ? 0.90 : 0.16,
-                                    ),
-                                    textColor: todayDone
-                                        ? textDark
-                                        : Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _SummaryStat(
-                                    label: 'Practices today',
-                                    value: '$_practiceCount / 4',
-                                    icon: Icons.favorite_rounded,
-                                    iconColor: pink,
-                                    background: Colors.white.withOpacity(
-                                      todayDone ? 0.90 : 0.16,
-                                    ),
-                                    textColor: todayDone
-                                        ? textDark
-                                        : Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start,children:[
+                          Row(children:[
+                            Icon(todayDone?Icons.check_circle_outline:Icons.self_improvement_rounded,
+                              color: Colors.white,size:28),
+                            const SizedBox(width:12),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children:[
+                              Text(todayDone?'Practice recorded':'Your daily practice',style:const TextStyle(
+                                color:Colors.white,fontSize:20,fontWeight:FontWeight.w800)),
+                              Text(selectedDay,style:const TextStyle(color:Colors.white70,fontSize:13)),
+                            ])),
+                          ]),
+                          const SizedBox(height:14),
+                          Row(children:[
+                            Expanded(child:_SummaryStat(label:'Current streak',
+                              value:streakAsync.asData==null?'—':'$streakCount days',
+                              icon:Icons.local_fire_department_rounded,iconColor:context.palette.primary,
+                              background:Colors.white.withValues(alpha:.12),textColor:Colors.white)),
+                            const SizedBox(width:10),
+                            Expanded(child:_SummaryStat(label:'Practices selected',value:'$_practiceCount / 4',
+                              icon:Icons.favorite_rounded,iconColor:context.palette.primary,
+                              background:Colors.white.withValues(alpha:.12),textColor:Colors.white)),
+                          ]),
+                        ]),
+                      )),
+                      const SizedBox(height:12),
+                      if(todayEntryAsync.asData!=null)...[
+                        _japaProgress(),
+                        const SizedBox(height:12),
+                      ],
                       _sectionCard(
                         icon: Icons.calendar_month_rounded,
                         iconBg: context.palette.primarySoft,
                         iconColor: context.palette.primary,
                         title: 'Daily Entry',
                         subtitle: isUpdating
-                            ? 'Review or update today’s devotional practice.'
-                            : 'Capture the essentials of your daily devotional practice.',
+                            ? 'Review or update the selected day.'
+                            : 'Chanting, reading, service and rest.',
                         children: [
                           TextFormField(
                             controller: entryDateController,
@@ -1026,8 +926,6 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                             ],
                           ),
                           const SizedBox(height:12),
-                          _japaProgress(),
-                          const SizedBox(height:12),
                           _optionalMetric(targetController,'Daily chanting target','Choose your own target','rounds'),
                           const SizedBox(height:12),
                           ExpansionTile(key: const ValueKey('morning-chanting'),childrenPadding:const EdgeInsets.fromLTRB(2,12,2,12),tilePadding:EdgeInsets.zero,title:const Text('Morning chanting (optional)',style:TextStyle(fontWeight:FontWeight.w700)),children:[
@@ -1051,8 +949,9 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
                           const SizedBox(height:12),
                           DropdownButtonFormField<String>(key:ValueKey('service-$selectedDay-$serviceCategory'),initialValue:serviceCategory,decoration:_inputDecoration(label:'Service category',helperText:'Optional'),items:['Temple service','Preaching','Book distribution','Deity service','Congregational service','Other service'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>serviceCategory=v)),
                           const SizedBox(height:12),
-                          ListTile(contentPadding:EdgeInsets.zero,title:Text('Woke up: ${wokeAt??"Not recorded"}'),subtitle:Text(wokeAt==null?'Optional':wokeAt!.compareTo('06:30')<0?'Before 6:30 AM':'At or after 6:30 AM'),onTap:()=>_pickTime(true),trailing:IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>wokeAt=null))),
-                          ListTile(contentPadding:EdgeInsets.zero,title:Text('Slept at: ${sleptAt??"Not recorded"}'),onTap:()=>_pickTime(false),trailing:IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>sleptAt=null))),
+                          ListTile(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),tileColor:context.palette.background,leading:Icon(Icons.wb_sunny_outlined,color:context.palette.primary),title:Text('Woke up: ${wokeAt??"Not recorded"}'),subtitle:Text(wokeAt==null?'Optional':wokeAt!.compareTo('06:30')<0?'Before 6:30 AM':'At or after 6:30 AM'),onTap:()=>_pickTime(true),trailing:IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>wokeAt=null))),
+                          const SizedBox(height:8),
+                          ListTile(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),tileColor:context.palette.background,leading:Icon(Icons.bedtime_outlined,color:context.palette.primary),title:Text('Slept at: ${sleptAt??"Not recorded"}'),onTap:()=>_pickTime(false),trailing:IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>sleptAt=null))),
                         ],
                       ),
                       _sectionCard(
@@ -1257,7 +1156,7 @@ class _SummaryStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(18),
@@ -1265,8 +1164,8 @@ class _SummaryStat extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.75),
               borderRadius: BorderRadius.circular(12),
