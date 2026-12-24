@@ -36,3 +36,17 @@ submitting unwanted records or RSVPs for real users.
 The weekly strip marks saved record dates, not achievement of every practice.
 Automatic hearing-to-Sadhana synchronization and global audio playback after
 closing the player are not introduced by this UI branch.
+
+## Daily verse (backend-managed)
+
+- Deploy the backend's `feature/v1.4.0-daily-verse-source` change before testing
+  against that API. The app calls `GET /daily-verse?day=YYYY-MM-DD`.
+- Check the Sanskrit and reference, then open the original translation and purport
+  inside the app; match the official Vedabase page. No independently written
+  summaries or translations are available, even if the network is unavailable.
+- Copy the verse; confirm the clipboard contains only the reference, Sanskrit and
+  official source link. Test missing endpoint, offline mode, retry and reopening
+  the app after midnight. The app must not fall back to v1.3.0 summaries.
+- The English translation is intentionally read from the original page rather than
+  copied into the app or API. Direct excerpt display requires appropriate BBT
+  permissions and approved exact source text.
