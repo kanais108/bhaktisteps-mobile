@@ -54,3 +54,9 @@ closing the player are not introduced by this UI branch.
   after midnight. No previous-day or generated fallback should appear.
 - The short books rotate regularly and each individual book exhausts its own
   catalogue before repeating. Full source text is read directly from Vedabase.
+
+## Daily Zoom Japa
+- In admin Events, create an active recurring daily event titled exactly `Daily Zoom Japa`. Set correct congregation/group, programme timezone, start/end times, occurrence count and approved HTTPS Zoom join URL (Zoom /j/ or /my/). No production event or URL is created by this branch.
+- Home displays next available/ongoing session and Join Zoom; Profile > Daily Zoom Japa shows schedule and settings. Verify joining only after fresh authorization.
+- Test 5/10/15/30-minute alerts, permission denial, actual pending count, closed-app delivery and cancellation/reschedule on refresh. Up to 14 occurrences within 14 days, fewer if iOS capacity is limited. Home revisit/foreground renews opted-in schedules with 30-minute throttle. Changes while app stays closed require a subsequent refresh. No link in notification.
+- Verify logout/switch clears Japa alerts without clearing calendar alerts. Previously scheduled general programme alerts may need manual calendar refresh to remove old Japa duplicates.

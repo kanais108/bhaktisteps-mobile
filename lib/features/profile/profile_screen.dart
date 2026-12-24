@@ -14,6 +14,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../users/users_provider.dart';
 import 'appearance_screen.dart';
+import '../events/zoom_japa_screen.dart';
 import '../../core/theme/appearance_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -839,6 +840,13 @@ Please describe what happened:
                             title: 'Appearance',
                             subtitle: '${appearance.label} · Change colour theme',
                             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppearanceScreen())),
+                          ),
+                          const Divider(height: 18),
+                          _actionTile(context,
+                            icon: Icons.notifications_active_outlined,
+                            title: 'Daily Zoom Japa',
+                            subtitle: 'Join chanting sessions and manage reminders',
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ZoomJapaScreen())),
                           ),
                           const Divider(height: 18),
                           _actionTile(context,
