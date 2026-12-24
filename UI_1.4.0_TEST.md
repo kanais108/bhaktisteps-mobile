@@ -39,14 +39,18 @@ closing the player are not introduced by this UI branch.
 
 ## Daily verse (backend-managed)
 
-- Deploy the backend's `feature/v1.4.0-daily-verse-source` change before testing
-  against that API. The app calls `GET /daily-verse?day=YYYY-MM-DD`.
-- Check the Sanskrit and reference, then open the original translation and purport
-  inside the app; match the official Vedabase page. No independently written
-  summaries or translations are available, even if the network is unavailable.
-- Copy the verse; confirm the clipboard contains only the reference, Sanskrit and
-  official source link. Test missing endpoint, offline mode, retry and reopening
-  the app after midnight. The app must not fall back to v1.3.0 summaries.
-- The English translation is intentionally read from the original page rather than
-  copied into the app or API. Direct excerpt display requires appropriate BBT
-  permissions and approved exact source text.
+- Deploy the backend's updated `feature/v1.4.0-daily-verse-source` change before
+  testing against that API. The app calls `GET /daily-verse?day=YYYY-MM-DD`.
+- Verify dates 2026-12-24 through 2026-12-28 (in a backend/API test) rotate
+  between Bhagavad-gita, Srimad-Bhagavatam, Caitanya-caritamrta, Sri Isopanisad
+  and Nectar of Instruction. Verify a grouped and supplementary verse URL.
+- Check the reference and then read the exact Sanskrit/Bengali, translation and
+  purport on the original Vedabase page inside the app. The app does not hold
+  separately copied scripture text. No independently written summaries exist.
+- Check that Bhāgavatam daily readings never include chapters beyond 10.13
+  (the remainder was translated by Srila Prabhupada's disciples).
+- Copy the reference; confirm the clipboard contains the reference and official
+  source link only. Test missing endpoint, offline mode, retry and reopening
+  after midnight. No previous-day or generated fallback should appear.
+- The short books rotate regularly and each individual book exhausts its own
+  catalogue before repeating. Full source text is read directly from Vedabase.

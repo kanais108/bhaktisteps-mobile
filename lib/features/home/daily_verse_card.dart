@@ -10,45 +10,102 @@ import '../../core/theme/app_palette.dart';
 import '../../core/widgets/devotional_motion.dart';
 import '../../data/services/api_service.dart';
 
-/// Only source metadata and Sanskrit come from the backend. The publisher's
-/// translation is displayed on the unmodified, official Vedabase page.
+/// The backend supplies a verified canonical reference, never scripture text.
+/// Both the original verse and translation are read on Vedabase.
 class DailyVerse {
-  final String day, reference, sanskrit;
+  final String day, scripture, reference;
   final Uri translationUrl;
 
   const DailyVerse._({
     required this.day,
+    required this.scripture,
     required this.reference,
-    required this.sanskrit,
     required this.translationUrl,
   });
 
   factory DailyVerse.fromJson(Map<String, dynamic> json, String requestedDay) {
     final url = json['translationUrl'];
     final match = url is String
-        ? RegExp(r'^https://vedabase\.io/en/library/bg/([1-9][0-9]*)/([1-9][0-9]*)/$').firstMatch(url)
+        ? RegExp(r'^https://vedabase\.io/en/library/(bg|sb|cc|iso|noi)/([^?#]+)/$').firstMatch(url)
         : null;
-    final reference = json['reference'];
-    final sanskrit = json['sanskrit'];
+    final reference = match == null
+        ? null
+        : _referenceFor(match.group(1)!, match.group(2)!.split('/'));
     if (json['day'] != requestedDay ||
         json['source'] != 'Vedabase' ||
+        json['translationAuthor'] != 'Srila Prabhupada' ||
         match == null ||
-        reference != 'Bhagavad-gita ${match.group(1)}.${match.group(2)}' ||
-        sanskrit is! String ||
-        sanskrit.trim().isEmpty ||
-        sanskrit.length > 2000) {
-      throw const FormatException('Invalid official verse reference');
+        reference == null ||
+        json['scripture'] != match.group(1) ||
+        json['reference'] != reference) {
+      throw const FormatException('Invalid Prabhupada Vedabase verse reference');
     }
     return DailyVerse._(
       day: requestedDay,
-      reference: reference as String,
-      sanskrit: sanskrit,
+      scripture: match.group(1)!,
+      reference: reference,
       translationUrl: Uri.parse(url as String),
     );
   }
 
+  /// Validate the canonical URL and its label; the backend owns each book's
+  /// verified chapter/verse catalogue and combined-page ranges.
+  static String? _referenceFor(String scripture, List<String> parts) {
+    int? number(String part) => RegExp(r'^[1-9][0-9]{0,3}$').hasMatch(part)
+        ? int.tryParse(part) : null;
+    bool numberedVerse(String part, {int max = 9999}) {
+      final bounds = part.split('-');
+      if (bounds.length > 2) return false;
+      final start = number(bounds.first), end = number(bounds.last);
+      return start != null && end != null && end <= max &&
+          (bounds.length == 1 || start < end);
+    }
+
+    switch (scripture) {
+      case 'bg':
+        if (parts.length != 2 || (number(parts[0]) ?? 99) > 18 ||
+            !numberedVerse(parts[1])) return null;
+        return 'Bhagavad-gita ${parts.join('.')}';
+      case 'sb':
+        if (parts.length != 3) return null;
+        final canto = number(parts[0]), chapter = number(parts[1]);
+        if (canto == null || chapter == null) return null;
+        const chapterCounts = [19, 10, 33, 31, 26, 19, 15, 24, 24, 13];
+        if (canto > chapterCounts.length || chapter > chapterCounts[canto - 1]) return null;
+        if (canto == 4 && chapter == 29) {
+          const supplementary = {
+            '1a-2a': 'Texts 29.1a-2a',
+            '1b': 'Text 29.1b',
+            '2b': 'Text 29.2b',
+          };
+          if (supplementary.containsKey(parts[2])) {
+            return 'Srimad-Bhagavatam 4.29.${supplementary[parts[2]]}';
+          }
+        }
+        if (!numberedVerse(parts[2], max: canto == 10 && chapter == 13 ? 64 : 9999)) return null;
+        return 'Srimad-Bhagavatam ${parts.join('.')}';
+      case 'cc':
+        if (parts.length != 3) return null;
+        const chapterCounts = {'adi': 17, 'madhya': 25, 'antya': 20};
+        final lila = parts[0], chapter = number(parts[1]);
+        if (chapter == null || !chapterCounts.containsKey(lila) ||
+            chapter > chapterCounts[lila]! || !numberedVerse(parts[2])) return null;
+        return 'Caitanya-caritamrta ${lila[0].toUpperCase()}${lila.substring(1)} ${parts[1]}.${parts[2]}';
+      case 'iso':
+        if (parts.length != 1) return null;
+        if (parts[0] == 'invocation') return 'Sri Isopanisad Invocation';
+        if ((number(parts[0]) ?? 99) > 18) return null;
+        return 'Sri Isopanisad Mantra ${parts[0]}';
+      case 'noi':
+        if (parts.length != 1 || (number(parts[0]) ?? 99) > 11) return null;
+        return 'Nectar of Instruction Text ${parts[0]}';
+      default:
+        return null;
+    }
+  }
+
   String get shareText =>
-      '$reference\n\n$sanskrit\n\n'
+      '$reference\n\n'
       'Read Srila Prabhupada’s translation and purport on Vedabase:\n'
       '$translationUrl';
 }
@@ -154,8 +211,8 @@ class _DailyVerseCardState extends ConsumerState<DailyVerseCard>
                 label: const Text('Retry'),
               ),
               TextButton(
-                onPressed: () => _openExternal(context, Uri.https('vedabase.io', '/en/library/bg/')),
-                child: const Text('Open Bhagavad-gita on Vedabase'),
+                onPressed: () => _openExternal(context, Uri.https('vedabase.io', '/en/library/')),
+                child: const Text('Open Vedabase library'),
               ),
             ]),
             data: (verse) => DevotionalReveal(
@@ -163,11 +220,6 @@ class _DailyVerseCardState extends ConsumerState<DailyVerseCard>
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(verse.reference, style: TextStyle(
                   fontWeight: FontWeight.w800, color: context.palette.primary,
-                )),
-                const SizedBox(height: 10),
-                SelectableText(verse.sanskrit, style: const TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B), height: 1.5,
                 )),
                 const SizedBox(height: 14),
                 SizedBox(
@@ -181,15 +233,15 @@ class _DailyVerseCardState extends ConsumerState<DailyVerseCard>
                   ),
                 ),
                 Row(children: [
-                  Expanded(child: Text('Source: Vedabase · Bhagavad-gita As It Is',
+                  Expanded(child: Text('Source: Vedabase · Srila Prabhupada',
                     style: Theme.of(context).textTheme.bodySmall)),
                   IconButton(
-                    tooltip: 'Copy verse and official reference',
+                    tooltip: 'Copy official verse reference',
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: verse.shareText));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Verse and Vedabase link copied.')),
+                          const SnackBar(content: Text('Verse reference and Vedabase link copied.')),
                         );
                       }
                     },
@@ -244,7 +296,10 @@ class _VedabaseVerseScreenState extends State<VedabaseVerseScreen> {
           final allowed = uri != null && uri.scheme == 'https' &&
               uri.host == 'vedabase.io' && uri.userInfo.isEmpty &&
               (!uri.hasPort || uri.port == 443);
-          return allowed ? NavigationDecision.navigate : NavigationDecision.prevent;
+          final selectedPage = !request.isMainFrame ||
+              request.url.split('#').first == widget.verse.translationUrl.toString();
+          return allowed && selectedPage
+              ? NavigationDecision.navigate : NavigationDecision.prevent;
         },
         onPageStarted: (_) {
           if (mounted) setState(() { failed = false; progress = 0; });
