@@ -49,6 +49,24 @@ class LeadershipOperationLink extends StatelessWidget {
     subtitle:Text(subtitle),trailing:const Icon(Icons.chevron_right_rounded),
     onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LeadershipOperationsScreen(operation:operation)))));
 }
+class LeadershipCareLink extends ConsumerWidget {
+  const LeadershipCareLink({super.key});
+  @override Widget build(BuildContext context,WidgetRef ref){
+    final actor=ref.watch(selectedUserProvider);
+    if(actor==null||!actor.isLeader)return const SizedBox.shrink();
+    final result=ref.watch(leadershipResourceProvider((actorId:actor.id,resource:'care')));
+    String subtitle='Personal meetings and follow-up reminders';
+    final data=result.asData?.value;
+    if(data is List){
+      try{
+        final now=DateTime.now();
+        final count=operationRows(data).where((r)=>['Overdue','Due within 24 hours'].contains(careStatus(r,now))).length;
+        subtitle=count==0?'No follow-ups due within 24 hours':count.toString()+' due or overdue';
+      }catch(_){}
+    }
+    return LeadershipOperationLink(operation:LeadershipOperation.care,subtitle:subtitle);
+  }
+}
 class AnnouncementsHomeLink extends ConsumerWidget {
   const AnnouncementsHomeLink({super.key});
   @override Widget build(BuildContext context,WidgetRef ref){
@@ -356,6 +374,15 @@ class _LeadershipOperationsState extends ConsumerState<LeadershipOperationsScree
     }),
   ]);
 
+  Future<void> asyncEmailReport()async{
+    if(!await confirm('Email confidential report?','Send the consolidated Excel report for the selected period to your account email.','Send email'))return;
+    await work((api)async{
+      await api.post('/leadership/report/email',data:{'day':leadershipDay(DateTime.now()),'days':days.toString()},
+        options:Options(receiveTimeout:const Duration(seconds:60)));
+      notify('Email request accepted.');
+    });
+  }
+
   Widget reportPanel()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     const Text('Export consolidated Sadhana, daily trends and reviewed Zoom Japa attendance for your authorised scope. The workbook excludes private notes and contact details.'),
     const SizedBox(height:14),
@@ -374,6 +401,8 @@ class _LeadershipOperationsState extends ConsumerState<LeadershipOperationsScree
       final opened=await OpenFilex.open(file.path);
       notify(opened.type==ResultType.done?'Report downloaded.':'Report downloaded, but no viewer could open it.');
     })),
-    const Text('Handle exported member reports confidentially. The existing Sadhana reports menu also supports email exports.'),
+    action('Email report to my account',()=>asyncEmailReport()),
+    const Text('Handle exported member reports confidentially. Email goes only to your current account address.'),
+
   ]);
 }

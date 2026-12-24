@@ -72,4 +72,4 @@ closing the player are not introduced by this UI branch.
 - Care: schedule a synthetic member meeting, verify due list, complete/remove and reject unrelated members. Reminders shown in app, not scheduled OS alerts.
 - Announcements: select explicit test members, review and send; check their inbox/read state and opt-in generic push with consenting test devices. Retry a confirmed request without duplication. Circle global read does not imply write scope.
 - Zoom: copy signed export from authenticated reporter, explicitly map test participants, import and retry duplicate. Reject tampering and wrong-scope mappings. No automatic matching or synchronization.
-- Reports: export 7/30 days; inspect Overview, Members, Daily trends and Reviewed Zoom Japa worksheets. Existing email reports retained. Verify no private notes or contact fields.
+- Reports: export 7/30 days; inspect Overview, Members, Daily trends and Reviewed Zoom Japa worksheets. Verify optional consolidated email goes only to the current leader's account. Existing reports retained. Verify no private notes or contact fields.
