@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:intl/intl.dart';
 import '../../data/models/event_model.dart';
 import 'observance_service.dart';
+import '../../core/notifications/zoom_japa_reminders.dart';
 
 class _Reminder {
   final String title,body;
@@ -86,7 +87,7 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
           }
         }
         if(programmes&&widget.eventsAvailable){
-          for(final e in widget.events.where((e)=>e.isActive&&e.groupId==null)){
+          for(final e in widget.events.where((e)=>e.isActive&&e.groupId==null&&!(isZoomJapaTitle(e.title)&&zoomJapaUri(e.meetingUrl)!=null))){
             final when=tz.TZDateTime.from(e.startsAt.toUtc().subtract(const Duration(hours:1)),utc);
             if(when.isAfter(now)&&when.isBefore(until)){
               rows.add(_Reminder('Upcoming congregation programme','Open Bhakti Steps to see the programme details.',when));
@@ -134,7 +135,7 @@ class _CalendarRemindersScreenState extends State<CalendarRemindersScreen>{
       if(busy)const LinearProgressIndicator(),
       Text('$pending pending calendar reminders',style:const TextStyle(fontWeight:FontWeight.w700)),
       if(status.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(status)),
-      const Text('Device-wide reminders are optional. Changing cities does not automatically replace old reminders; reschedule or clear them here. Notifications may be delayed by the operating system. Always verify Ekadashi and Parana with the local temple. Private group events are excluded.'),
+      const Text('Device-wide reminders are optional. Changing cities does not automatically replace old reminders; reschedule or clear them here. Notifications may be delayed by the operating system. Always verify Ekadashi and Parana with the local temple. Private group events are excluded. Daily Zoom Japa has separate reminder settings in Profile.'),
     ])),
   );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +9,9 @@ import 'dashboard_provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/devotional_loading_card.dart';
 import 'home_sadhana_card.dart';
+import '../events/zoom_japa_screen.dart';
+import '../leadership/leadership_screen.dart';
+import '../leadership/leadership_operations.dart';
 import 'daily_verse_card.dart';
 import '../calendar/today_devotional_card.dart';
 import '../book_marathon/book_marathon_screen.dart';
@@ -62,24 +66,28 @@ class HomeScreen extends ConsumerWidget {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _Header(),
+                      const DevotionalReveal(child: _Header()),
+                      const SizedBox(height: 16),
+                      const DevotionalReveal(child: _DevotionalShortcuts()),
                       const SizedBox(height: 14),
-                      const _DevotionalShortcuts(),
-                      const SizedBox(height: 14),
+                      const ZoomJapaHomeCard(),
+                      const HomeSadhanaCard(),
+                      const LeadershipHomeLink(),
+                      const SizedBox(height: 10),
+                      const AnnouncementsHomeLink(),
+                      const SizedBox(height: 16),
                       const TodayDevotionalCard(),
                       const SizedBox(height: 14),
                       const _SectionTitleImpl(
                         title: 'Upcoming Events',
-                        subtitle: 'Programs and gatherings ahead',
+                        subtitle: 'Find your next gathering',
                       ),
                       const SizedBox(height: 10),
                       _UpcomingPreview(eventsAsync: eventsAsync),
-                      const SizedBox(height: 14),
-                      const HomeSadhanaCard(),
                       const SizedBox(height: 14),
                       const DailyVerseCard(),
                       const SizedBox(height: 12),
@@ -141,17 +149,20 @@ class _DevotionalShortcuts extends StatelessWidget {
         clipBehavior:Clip.antiAlias,
         child:InkWell(
           onTap:(){HapticFeedback.lightImpact();e.$6();},
-          child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[
-              Container(width:36,height:36,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.82),borderRadius:BorderRadius.circular(11)),child:Icon(e.$1,color:e.$4,size:21)),
-              const Spacer(),
-              Icon(Icons.chevron_right_rounded,color:e.$4,size:18),
+          child:Padding(
+            padding:const EdgeInsets.symmetric(horizontal:12,vertical:13),
+            child:Row(children:[
+              Container(width:39,height:39,decoration:BoxDecoration(
+                color:Colors.white.withValues(alpha:.85),borderRadius:BorderRadius.circular(13)),
+                child:Icon(e.$1,color:e.$4,size:23)),
+              const SizedBox(width:9),
+              Expanded(child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(e.$2,style:TextStyle(color:e.$4,fontSize:13,fontWeight:FontWeight.w800)),
+                const SizedBox(height:2),
+                Text(e.$3,style:TextStyle(color:e.$4,fontSize:11,fontWeight:FontWeight.w500)),
+              ])),
             ]),
-            const SizedBox(height:7),
-            Text(e.$2,style:TextStyle(color:e.$4,fontSize:14,fontWeight:FontWeight.w800)),
-            const SizedBox(height:2),
-            Text(e.$3,style:TextStyle(color:e.$4,fontSize:12,fontWeight:FontWeight.w500)),
-          ])),
+          ),
         ),
       ));
     }
@@ -268,7 +279,7 @@ class _Header extends ConsumerWidget {
               const Text(
                 'Bhakti Steps',
                 style: TextStyle(
-                  fontSize: 21,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: HomeScreen.textDark,
                 ),
@@ -282,6 +293,8 @@ class _Header extends ConsumerWidget {
                   color: HomeScreen.textMuted,
                 ),
               ),
+              Text(DateFormat('EEEE, d MMMM').format(DateTime.now()),
+                style: const TextStyle(fontSize: 11, color: HomeScreen.textMuted)),
             ],
           ),
         ),
@@ -933,11 +946,11 @@ class _DashboardCards extends ConsumerWidget {
             GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: MediaQuery.textScalerOf(context).scale(14)>20?1:2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 1.08,
+                mainAxisExtent: 174+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,40.0).toDouble()*4,
               ),
               children: [
                 _AnimatedDashboardItem(
@@ -1009,81 +1022,21 @@ class _AnimatedDashboardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedScale(
-      scale: 1,
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeOut,
-      child: AnimatedOpacity(
-        opacity: 1,
-        duration: const Duration(milliseconds: 400),
-        child: child,
-      ),
-    );
+    return DevotionalReveal(child: child);
   }
 }
 
-class _AnimatedStreakCard extends StatefulWidget {
+class _AnimatedStreakCard extends StatelessWidget {
   final int streak;
-
   const _AnimatedStreakCard({required this.streak});
-
   @override
-  State<_AnimatedStreakCard> createState() => _AnimatedStreakCardState();
-}
-
-class _AnimatedStreakCardState extends State<_AnimatedStreakCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController controller;
-  late Animation<double> scale;
-  late Animation<double> rotation;
-
-  @override
-  void initState() {
-    super.initState();
-
-    controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-
-    scale = Tween<double>(
-      begin: 0.95,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: controller, curve: Curves.easeOutBack));
-
-    rotation = Tween<double>(
-      begin: -0.02,
-      end: 0.0,
-    ).animate(CurvedAnimation(parent: controller, curve: Curves.easeOut));
-
-    controller.forward();
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, child) {
-        return Transform.rotate(
-          angle: rotation.value,
-          child: Transform.scale(scale: scale.value, child: child),
-        );
-      },
-      child: _DashboardCard(
-        title: 'Streak',
-        value: '${widget.streak}',
-        subtitle: widget.streak == 1 ? 'day in a row' : 'days in a row',
-        icon: Icons.local_fire_department_rounded,
-        color: const Color(0xFFEF4444),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _DashboardCard(
+    title: 'Streak',
+    value: '$streak',
+    subtitle: streak == 1 ? 'day in a row' : 'days in a row',
+    icon: Icons.local_fire_department_rounded,
+    color: context.palette.accentInk,
+  );
 }
 
 class _DashboardCard extends StatelessWidget {
