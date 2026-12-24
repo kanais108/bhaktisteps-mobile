@@ -66,3 +66,10 @@ closing the player are not introduced by this UI branch.
 - Sign in with each of Super Admin, Circle, Sector, Servant Leader and a regular devotee. Home/Profile links only appear for leaders. Verify the API's current-role checks and assigned roster scope, including inactive devotees and cross-scope users.
 - Check 7/30 day ranges, today's submitted count, group chart metric switches, directory search/status filter and individual history charts; compare with existing reports. Library-only logs count in combined reading, missing hearing is not recorded, and missing entries do not indicate missed practice.
 - Check retry, empty roster, logout and re-entry with another account, reduced motion, small devices and all four themes. No confidential notes are returned in the new summary. No follow-up scheduling, announcements or Zoom attendance syncing in Phase 1.
+
+## Leadership remaining phases
+- Requires updated backend PR #8 schema/API, plus Zoom reporter PR #2 and shared server signing secret for imports. No migration applied to production during development.
+- Care: schedule a synthetic member meeting, verify due list, complete/remove and reject unrelated members. Reminders shown in app, not scheduled OS alerts.
+- Announcements: select explicit test members, review and send; check their inbox/read state and opt-in generic push with consenting test devices. Retry a confirmed request without duplication. Circle global read does not imply write scope.
+- Zoom: copy signed export from authenticated reporter, explicitly map test participants, import and retry duplicate. Reject tampering and wrong-scope mappings. No automatic matching or synchronization.
+- Reports: export 7/30 days; inspect Overview, Members, Daily trends and Reviewed Zoom Japa worksheets. Existing email reports retained. Verify no private notes or contact fields.

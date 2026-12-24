@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../members/member_sadhana_screen.dart';
 import '../leadership/leadership_screen.dart';
+import '../leadership/leadership_operations.dart';
 import '../sadhana/sadhana_history_provider.dart';
 import '../sadhana/sadhana_history_screen.dart';
 import '../sadhana/sadhana_streak_provider.dart';
@@ -836,6 +837,14 @@ Please describe what happened:
                             ),
                           ),
                           const SizedBox(height: 14),
+                          _actionTile(context,
+                            icon: Icons.inbox_outlined,
+                            title: 'My announcements',
+                            subtitle: 'Read leader updates and manage alerts',
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => const LeadershipOperationsScreen(operation: LeadershipOperation.inbox))),
+                          ),
+                          const Divider(height: 18),
                           _actionTile(context,
                             icon: Icons.palette_outlined,
                             title: 'Appearance',

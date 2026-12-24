@@ -11,6 +11,7 @@ import '../attendance/attendance_screen.dart';
 import 'leadership_models.dart';
 import 'leadership_provider.dart';
 import 'leadership_trend.dart';
+import 'leadership_operations.dart';
 
 class LeadershipHomeLink extends ConsumerWidget {
   const LeadershipHomeLink({super.key});
@@ -117,6 +118,11 @@ class _LeadershipScreenState extends ConsumerState<LeadershipScreen> {
             const SizedBox(height: 20),
             Text('Leadership tools', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
+            const LeadershipOperationLink(operation: LeadershipOperation.care, subtitle: 'Personal meetings and follow-up reminders'),
+            const LeadershipOperationLink(operation: LeadershipOperation.announcements, subtitle: 'Send updates to selected members'),
+            const LeadershipOperationLink(operation: LeadershipOperation.zoom, subtitle: 'Review and import signed Japa reports'),
+            const LeadershipOperationLink(operation: LeadershipOperation.reports, subtitle: 'Consolidated weekly and monthly Excel'),
+
             Card(child: ListTile(
               leading: Icon(Icons.description_outlined, color: context.palette.primary),
               title: const Text('Sadhana reports'),
