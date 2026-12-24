@@ -60,3 +60,9 @@ closing the player are not introduced by this UI branch.
 - Home displays next available/ongoing session and Join Zoom; Profile > Daily Zoom Japa shows schedule and settings. Verify joining only after fresh authorization.
 - Test 5/10/15/30-minute alerts, permission denial, actual pending count, closed-app delivery and cancellation/reschedule on refresh. Up to 14 occurrences within 14 days, fewer if iOS capacity is limited. Home revisit/foreground renews opted-in schedules with 30-minute throttle. Changes while app stays closed require a subsequent refresh. No link in notification.
 - Verify logout/switch clears Japa alerts without clearing calendar alerts. Previously scheduled general programme alerts may need manual calendar refresh to remove old Japa duplicates.
+
+## Leadership Centre (Phase 1)
+- Requires backend PR #8, GET /sadhana/leadership/overview. Until deployed the new overview shows a retry message; the existing reports and attendance remain available.
+- Sign in with each of Super Admin, Circle, Sector, Servant Leader and a regular devotee. Home/Profile links only appear for leaders. Verify the API's current-role checks and assigned roster scope, including inactive devotees and cross-scope users.
+- Check 7/30 day ranges, today's submitted count, group chart metric switches, directory search/status filter and individual history charts; compare with existing reports. Library-only logs count in combined reading, missing hearing is not recorded, and missing entries do not indicate missed practice.
+- Check retry, empty roster, logout and re-entry with another account, reduced motion, small devices and all four themes. No confidential notes are returned in the new summary. No follow-up scheduling, announcements or Zoom attendance syncing in Phase 1.

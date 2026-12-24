@@ -4,6 +4,7 @@ import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../members/member_sadhana_screen.dart';
+import '../leadership/leadership_screen.dart';
 import '../sadhana/sadhana_history_provider.dart';
 import '../sadhana/sadhana_history_screen.dart';
 import '../sadhana/sadhana_streak_provider.dart';
@@ -943,6 +944,13 @@ Please describe what happened:
                               ),
                             ),
                             const SizedBox(height: 14),
+                            _actionTile(context,
+                              icon: Icons.insights_rounded,
+                              title: 'Leadership Centre',
+                              subtitle: 'Member directory and devotional insights',
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeadershipScreen())),
+                            ),
+                            const Divider(height: 18),
                             _actionTile(context,
                               icon: Icons.groups_rounded,
                               title: 'Members Sadhana',
