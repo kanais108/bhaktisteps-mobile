@@ -80,3 +80,5 @@ closing the player are not introduced by this UI branch.
 - Initiation checklist: circle leader only, assigned candidate, 61 fields (source sample labels only). Verify saved PDF and Excel, deny other roles and cross-scope IDs, check conflict on concurrent edits, ensure sample personal answers never seeded. PDF English/Latin only; Excel preserves all scripts.
 - Team meetings: create meeting with assigned participants, record attendance/minutes/actions/status. Invited leaders read agenda; minutes/actions owner-only. Reject unrelated invite or edit.
 - Sadhana reminder: select current missing entries, confirm one daily scoped action and check test inbox. Optional push requires member opt-in and device permission. No automatic sends to real members.
+
+- Personal daily Sadhana reminder: opt-in time (default suggestion 20:00), actual local date, permission denial, iOS capacity, pending schedule, same-day successful save cancels that day's reminder, logout clears only Sadhana reminder IDs. Home refresh reconciles up to 14 local days; no guarantee of renewal while app remains closed. Test independently from Zoom/calendar reminders.

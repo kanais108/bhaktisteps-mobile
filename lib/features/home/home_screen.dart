@@ -9,6 +9,7 @@ import 'dashboard_provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/devotional_loading_card.dart';
 import 'home_sadhana_card.dart';
+import '../sadhana/sadhana_reminder_screen.dart';
 import '../events/zoom_japa_screen.dart';
 import '../leadership/leadership_screen.dart';
 import '../leadership/leadership_operations.dart';
@@ -77,6 +78,7 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       const ZoomJapaHomeCard(),
                       const HomeSadhanaCard(),
+                      const SadhanaReminderHomeLink(),
                       const LeadershipHomeLink(),
                       const MemberSearchHomeLink(),
                       const SizedBox(height: 10),

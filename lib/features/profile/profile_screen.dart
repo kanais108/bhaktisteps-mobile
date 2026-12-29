@@ -9,6 +9,7 @@ import '../leadership/leadership_operations.dart';
 import '../leadership/workspace.dart';
 import '../sadhana/sadhana_history_provider.dart';
 import '../sadhana/sadhana_history_screen.dart';
+import '../sadhana/sadhana_reminder_screen.dart';
 import '../sadhana/sadhana_streak_provider.dart';
 import '../sadhana/sadhana_today_provider.dart';
 import '../users/user_selector_screen.dart';
@@ -858,6 +859,13 @@ Please describe what happened:
                             title: 'Daily Zoom Japa',
                             subtitle: 'Join chanting sessions and manage reminders',
                             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ZoomJapaScreen())),
+                          ),
+                          const Divider(height: 18),
+                          _actionTile(context,
+                            icon: Icons.notifications_outlined,
+                            title: 'Daily Sadhana reminder',
+                            subtitle: 'Set an optional daily reminder',
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SadhanaReminderScreen())),
                           ),
                           const Divider(height: 18),
                           _actionTile(context,

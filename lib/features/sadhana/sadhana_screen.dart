@@ -13,6 +13,7 @@ import 'sadhana_history_provider.dart';
 import 'sadhana_provider.dart';
 import 'sadhana_streak_provider.dart';
 import 'sadhana_today_provider.dart';
+import '../../core/notifications/sadhana_reminders.dart';
 
 class SadhanaScreen extends ConsumerStatefulWidget {
   const SadhanaScreen({super.key});
@@ -368,6 +369,8 @@ class _SadhanaScreenState extends ConsumerState<SadhanaScreen> {
         saved = await service.createSadhana(data);
       }
 
+      await SadhanaReminders.markSubmitted(selectedUser.id, data['entryDate']?.toString() ?? '');
+      if (!mounted) return;
       final savedId = saved['id']?.toString();
 
       ref.invalidate(sadhanaTodayEntryProvider);
