@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/notifications/zoom_japa_reminders.dart';
+import '../../core/notifications/sadhana_reminders.dart';
 
 class AppUser {
   final String id;
@@ -52,10 +54,16 @@ class SelectedUserNotifier extends StateNotifier<AppUser?> {
       await prefs.remove('user_role');
       await prefs.remove('auth_token');
 
+      await ZoomJapaReminders.clearForDifferentUser(null);
+
+      await SadhanaReminders.clearForDifferentUser(null);
       state = null;
       return;
     }
 
+    await ZoomJapaReminders.clearForDifferentUser(id);
+
+    await SadhanaReminders.clearForDifferentUser(id);
     state = AppUser(
       id: id,
       fullName: fullName,
@@ -91,6 +99,9 @@ class SelectedUserNotifier extends StateNotifier<AppUser?> {
       await prefs.remove('auth_token');
     }
 
+    await ZoomJapaReminders.clearForDifferentUser(user.id);
+
+    await SadhanaReminders.clearForDifferentUser(user.id);
     state = user;
   }
 
@@ -104,6 +115,9 @@ class SelectedUserNotifier extends StateNotifier<AppUser?> {
     await prefs.remove('user_role');
     await prefs.remove('auth_token');
 
+    await ZoomJapaReminders.clearForDifferentUser(null);
+
+    await SadhanaReminders.clearForDifferentUser(null);
     state = null;
   }
 }

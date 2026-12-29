@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/user_model.dart';
 import '../sadhana/sadhana_provider.dart';
 import '../users/user_session_provider.dart';
+import '../leadership/leadership_models.dart';
+import '../leadership/leadership_trend.dart';
 
 class MemberSadhanaDetailScreen extends ConsumerStatefulWidget {
   final UserModel member;
@@ -25,22 +27,31 @@ class _MemberSadhanaDetailScreenState
   bool isLoadingEntries = false;
   Map<String, dynamic>? summary;
   List<dynamic> entries = [];
+  late final String? ownerId;
+  int loadGeneration = 0;
+  bool loadFailed = false;
 
   @override
   void initState() {
     super.initState();
+    ownerId = ref.read(selectedUserProvider)?.id;
 
     final now = DateTime.now();
     toDate = DateTime(now.year, now.month, now.day);
-    fromDate = toDate.subtract(const Duration(days: 30));
+    fromDate = DateTime(toDate.year, toDate.month, toDate.day - 29);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadMemberSadhanaHistory();
+      if (mounted) _loadMemberSadhanaHistory();
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final actor = ref.watch(selectedUserProvider);
+    if (actor == null || !actor.isLeader || actor.id != ownerId) {
+      return Scaffold(appBar: AppBar(title: const Text('Member Sadhana')),
+        body: const Center(child: Text('Leadership access required.')));
+    }
     final member = widget.member;
 
     return Scaffold(
@@ -56,6 +67,24 @@ class _MemberSadhanaDetailScreenState
             onSelectRange: _selectDateRange,
           ),
           const SizedBox(height: 20),
+          Wrap(spacing: 8, children: [
+            for (final days in [7, 30]) ActionChip(label: Text('Last $days days'),
+              onPressed: () async {
+                final now = DateTime.now();
+                setState(() {
+                  toDate = DateTime(now.year, now.month, now.day);
+                  fromDate = DateTime(now.year, now.month, now.day - days + 1);
+                });
+                await _loadMemberSadhanaHistory();
+              }),
+          ]),
+          const SizedBox(height: 12),
+          if (loadFailed) Card(child: ListTile(title: const Text('Unable to load member history'),
+            trailing: IconButton(tooltip: 'Retry member history', icon: const Icon(Icons.refresh), onPressed: _loadMemberSadhanaHistory))),
+          if (!isLoadingEntries && !loadFailed && summary != null) ...[
+            LeadershipTrend(points: memberTrendDays(entries, fromDate, toDate), individual: true),
+            const SizedBox(height: 16),
+          ],
           _ReportActionsCard(
             isDownloading: isDownloading,
             isEmailing: isEmailing,
@@ -63,7 +92,7 @@ class _MemberSadhanaDetailScreenState
             onEmail: _emailReport,
           ),
           const SizedBox(height: 20),
-          _SadhanaEntriesCard(
+          if (!loadFailed && (summary != null || isLoadingEntries)) _SadhanaEntriesCard(
             isLoading: isLoadingEntries,
             entries: entries,
             summary: summary,
@@ -83,7 +112,7 @@ class _MemberSadhanaDetailScreenState
       initialDateRange: DateTimeRange(start: fromDate, end: toDate),
     );
 
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
     setState(() {
       fromDate = DateTime(
@@ -216,45 +245,35 @@ class _MemberSadhanaDetailScreenState
   }
 
   Future<void> _loadMemberSadhanaHistory() async {
-    final selectedUser = ref.read(selectedUserProvider);
-
-    if (selectedUser == null) {
-      return;
-    }
-
+    if (!mounted) return;
+    final actor = ref.read(selectedUserProvider);
+    if (actor == null || !actor.isLeader || actor.id != ownerId) return;
+    final generation = ++loadGeneration;
     setState(() {
       isLoadingEntries = true;
+      loadFailed = false;
+      summary = null;
+      entries = [];
     });
-
     try {
       final service = ref.read(sadhanaServiceProvider);
-
       final data = await service.getMemberSadhanaHistory(
-        facilitatorUserId: selectedUser.id,
-        memberUserId: widget.member.id,
-        fromDate: fromDate,
-        toDate: toDate,
+        facilitatorUserId: actor.id, memberUserId: widget.member.id,
+        fromDate: fromDate, toDate: toDate,
       );
-
-      if (!mounted) return;
-
+      if (!mounted || generation != loadGeneration ||
+          ref.read(selectedUserProvider)?.id != actor.id) return;
       setState(() {
-        summary = Map<String, dynamic>.from(data['summary'] as Map? ?? {});
-        entries = List<dynamic>.from(data['entries'] as List? ?? []);
+        summary = Map<String, dynamic>.from(data['summary'] as Map);
+        entries = List<dynamic>.from(data['entries'] as List);
       });
-    } catch (error) {
-      debugPrint('Member Sadhana history error: $error');
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to load member Sadhana entries.')),
-      );
+    } catch (_) {
+      if (mounted && generation == loadGeneration) {
+        setState(() { loadFailed = true; summary = null; entries = []; });
+      }
     } finally {
-      if (mounted) {
-        setState(() {
-          isLoadingEntries = false;
-        });
+      if (mounted && generation == loadGeneration) {
+        setState(() => isLoadingEntries = false);
       }
     }
   }

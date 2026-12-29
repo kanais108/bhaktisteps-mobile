@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -60,24 +61,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverAppBar(
-                  expandedHeight: 116,
                   pinned: true,
                   elevation: 0,
-                  backgroundColor: context.palette.primary,
-                  foregroundColor: Colors.white,
+                  scrolledUnderElevation: 0,
+                  backgroundColor: context.palette.background,
+                  foregroundColor: EventsScreen.textDark,
+                  title: const Text('Devotional Events'),
                   actions:[IconButton(tooltip:'Open devotional calendar',onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DevotionalCalendarScreen())),icon:const Icon(Icons.calendar_month_outlined))],
-                  flexibleSpace: const FlexibleSpaceBar(
-                    titlePadding: EdgeInsets.only(left: 20, right: 56, bottom: 16),
-                    title: Text(
-                      'Devotional Events',
-                      maxLines:1,overflow:TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize:18,fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    background: _HeaderBackground(),
-                  ),
                 ),
 
                 SliverToBoxAdapter(
@@ -92,7 +82,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
                       if(spotlight!=null)...[
                         Text(spotlight.featured?'Featured programme':'Next programme',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
                         const SizedBox(height:8),
-                        _EventCard(eventId:spotlight.id,title:spotlight.title,category:_beautifyText(spotlight.category),eventMode:_beautifyText(spotlight.eventMode),attendanceMode:_beautifyText(spotlight.attendanceMode),rsvpStatus:spotlight.rsvpStatus,seriesId:spotlight.seriesId,locationName:spotlight.locationName,posterImageUrl:spotlight.posterImageUrl,startsAt:spotlight.startsAt.toLocal(),endsAt:spotlight.endsAt.toLocal()),
+                        DevotionalReveal(key:ValueKey(spotlight.id),child:_EventCard(eventId:spotlight.id,title:spotlight.title,category:_beautifyText(spotlight.category),eventMode:_beautifyText(spotlight.eventMode),attendanceMode:_beautifyText(spotlight.attendanceMode),rsvpStatus:spotlight.rsvpStatus,seriesId:spotlight.seriesId,locationName:spotlight.locationName,posterImageUrl:spotlight.posterImageUrl,startsAt:spotlight.startsAt.toLocal(),endsAt:spotlight.endsAt.toLocal())),
                         const SizedBox(height:16),
                       ],
                       Text(view=='My Events'?'My upcoming RSVPs':past?'Past programmes':'Upcoming programmes',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:EventsScreen.textDark)),
@@ -157,58 +147,6 @@ class _EventsScreenState extends ConsumerState<EventsScreen>{
           return word[0].toUpperCase() + word.substring(1).toLowerCase();
         })
         .join(' ');
-  }
-}
-
-class _HeaderBackground extends StatelessWidget {
-  const _HeaderBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          decoration:  BoxDecoration(
-            gradient: LinearGradient(
-              colors: [context.palette.primary, context.palette.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        Positioned(
-          right: -28,
-          top: 38,
-          child: Icon(
-            Icons.auto_awesome_rounded,
-            size: 130,
-            color: Colors.white.withValues(alpha: 0.13),
-          ),
-        ),
-        Positioned(
-          left: 22,
-          bottom: 58,
-          child: Row(
-            children: [
-              Icon(
-                Icons.temple_hindu_rounded,
-                color: Colors.white.withValues(alpha: 0.9),
-                size: 28,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Discover upcoming seva & sanga',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -365,6 +303,11 @@ class _EventCard extends StatelessWidget {
                           text: locationName!,
                         ),
                       ],
+                      const SizedBox(height:12),
+                      Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+                        Text('View details',style:TextStyle(color:context.palette.primary,fontWeight:FontWeight.w700)),
+                        Icon(Icons.chevron_right_rounded,color:context.palette.primary),
+                      ]),
                     ],
                   ),
                 ),

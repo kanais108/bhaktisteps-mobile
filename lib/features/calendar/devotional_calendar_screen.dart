@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,7 +80,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
         final dailyVani=festivalList.where((e)=>sameDay(selected,e.day)).toList();
         final agendaDays=List.generate(count,(i)=>DateTime(month.year,month.month,i+1)).where((day)=>visible.any((e)=>onDay(day,e.startsAt,e.endsAt))||festivalList.any((e)=>sameDay(day,e.day))).toList();
         return ListView(padding:const EdgeInsets.all(16),children:[
-           Text('Festivals & congregation programmes',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:context.palette.primary)),
+           Text('Plan your devotional days',style:TextStyle(fontSize:21,fontWeight:FontWeight.w800,letterSpacing:-.4,color:context.palette.primary)),
           const SizedBox(height:10),
           Card(child:ListTile(
             leading: Icon(Icons.location_on_outlined,color:context.palette.primary),
@@ -94,7 +95,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           const SizedBox(height:8),
           Card(child:ListTile(
             leading: Icon(Icons.notifications_outlined,color:context.palette.primary),
-            title:const Text('Calendar reminders'),
+            title:const Text('Reminders'),
             subtitle:Text(events.isLoading?'Loading local programmes…':'Schedule or clear upcoming reminders'),
             trailing:const Icon(Icons.chevron_right),
             onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarRemindersScreen(city:city,events:allEvents,eventsAvailable:events.asData!=null))),
@@ -108,7 +109,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
           if(events.hasError)TextButton(onPressed:()=>ref.invalidate(eventsProvider),child:const Text('Could not load congregation programmes. Retry')),
           Wrap(spacing:8,children:[ChoiceChip(label:const Text('Month'),avatar:const Icon(Icons.calendar_month_outlined,size:16),selected:!agenda,onSelected:(_)=>setState(()=>agenda=false)),ChoiceChip(label:const Text('Agenda'),avatar:const Icon(Icons.view_agenda_outlined,size:16),selected:agenda,onSelected:(_)=>setState(()=>agenda=true))]),
           const SizedBox(height:8),
-          Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+          DevotionalReveal(child:Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
             Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
               IconButton(tooltip:'Previous month',onPressed:()=>_changeMonth(-1),icon:const Icon(Icons.chevron_left)),
               Flexible(child:Text(DateFormat('MMMM yyyy').format(month),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:18))),
@@ -123,7 +124,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
               final isToday=sameDay(day,today);
               final local=visible.any((e)=>onDay(day,e.startsAt,e.endsAt));
               final festival=festivalList.any((e)=>sameDay(day,e.day));
-              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:Container(decoration:BoxDecoration(color:active?context.palette.primary:Colors.transparent,borderRadius:BorderRadius.circular(10),border:isToday&&!active?Border.all(color:context.palette.accentInk,width:1.5):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+              return Semantics(button:true,selected:active,label:DateFormat('d MMMM yyyy').format(day),child:InkWell(onTap:()=>setState(()=>selected=day),borderRadius:BorderRadius.circular(10),child:AnimatedContainer(duration:devotionalMotionDuration(context,milliseconds:180),curve:Curves.easeOutCubic,decoration:BoxDecoration(color:active?context.palette.primary:Colors.transparent,borderRadius:BorderRadius.circular(14),border:isToday&&!active?Border.all(color:context.palette.accentInk,width:1.5):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
                 Text('${day.day}',style:TextStyle(color:active?Colors.white:const Color(0xFF1E293B),fontWeight:FontWeight.w600)),
                 Row(mainAxisAlignment:MainAxisAlignment.center,children:[
                   if(local)Icon(Icons.circle,size:6,color:active?Colors.white:context.palette.primary),
@@ -148,7 +149,7 @@ class _CalendarState extends ConsumerState<DevotionalCalendarScreen>{
                 onTap:()=>setState((){selected=day;agenda=false;}),
               ));
             }),
-          ]))),
+          ])))),
           Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:(){final c=city;final now=c==null?DateTime.now():tz.TZDateTime.now(calendarZone(c));setState((){if(month.year!=now.year&&c!=null)observances=loadObservances(c,now.year);selected=DateTime(now.year,now.month,now.day);month=DateTime(now.year,now.month);});},icon:const Icon(Icons.today_outlined),label:const Text('Today'))),
           const SizedBox(height:10),
            Wrap(spacing:12,children:[Text('● Programmes',style:TextStyle(color:context.palette.primary,fontWeight:FontWeight.w600)),Text('● Vaishnava',style:TextStyle(color:context.palette.accentInk,fontWeight:FontWeight.w600))]),

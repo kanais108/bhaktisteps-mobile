@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/widgets/devotional_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -66,22 +67,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
     }).toList();
     return RefreshIndicator(onRefresh:() async{ref.invalidate(libraryProvider(day));await ref.read(libraryProvider(day).future);},child:CustomScrollView(physics:const AlwaysScrollableScrollPhysics(),slivers:[
      SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,0),sliver:SliverList(delegate:SliverChildListDelegate([
-     Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient: LinearGradient(colors:[context.palette.primary,context.palette.primaryDark],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     TextField(onChanged:(value)=>setState(()=>query=value),decoration:InputDecoration(hintText:'Search books',prefixIcon:const Icon(Icons.search),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
+     const SizedBox(height:12),
+     DevotionalReveal(child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient: LinearGradient(colors:[context.palette.primary,context.palette.primaryDark],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
        Row(children:[Icon(Icons.auto_stories_outlined,color:context.palette.accent,size:26),SizedBox(width:10),Expanded(child:Text('Your reading journey',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)))]),
-      const SizedBox(height:8),const Text('Read · Reflect · Realize',style:TextStyle(color:Colors.white70)),
       const SizedBox(height:14),Row(children:[_stat('Reading','${started.length}'),_stat('Completed','$completed'),_stat('Today','$minutes min')]),
-     ])),
+     ]))),
      if(started.isNotEmpty)...[
       const SizedBox(height:20),const Text('Continue reading',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
       _bookTile(started.first,books.indexOf(started.first),'resume'),
       Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:()=>_detail(started.first,resume:true),icon:const Icon(Icons.auto_stories_outlined),label:const Text('Resume reading'))),
      ],
-     const SizedBox(height:18),TextField(onChanged:(value)=>setState(()=>query=value),decoration:InputDecoration(hintText:'Search books',prefixIcon:const Icon(Icons.search),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
      const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Wrap(spacing:8,children:['All','Not started','Reading','Completed'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList())),
      const SizedBox(height:8),Row(children:[ Expanded(child:Text('Explore books',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:context.palette.primary))),IconButton(tooltip:'Grid view',isSelected:gridView,selectedIcon: Icon(Icons.grid_view_rounded,color:context.palette.primary),icon:const Icon(Icons.grid_view_outlined),onPressed:()=>setState(()=>gridView=true)),IconButton(tooltip:'List view',isSelected:!gridView,selectedIcon: Icon(Icons.view_list_rounded,color:context.palette.primary),icon:const Icon(Icons.view_list_outlined),onPressed:()=>setState(()=>gridView=false))]),
      if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No books match this filter.')),
      ]))),
-     if(gridView) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((context,i)=>_gridBook(visible[i],books.indexOf(visible[i])),childCount:visible.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:180,mainAxisExtent:232,crossAxisSpacing:10,mainAxisSpacing:10))),
+     if(gridView) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((context,i)=>_gridBook(visible[i],books.indexOf(visible[i])),childCount:visible.length),gridDelegate:SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:MediaQuery.textScalerOf(context).scale(14)>20?250:180,mainAxisExtent:248+(MediaQuery.textScalerOf(context).scale(14)-14).clamp(0.0,40.0).toDouble()*4,crossAxisSpacing:10,mainAxisSpacing:10))),
      if(!gridView) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverList(delegate:SliverChildBuilderDelegate((context,i)=>_bookTile(visible[i],books.indexOf(visible[i]),'catalogue'),childCount:visible.length))),
      SliverPadding(padding:const EdgeInsets.all(16),sliver:SliverList(delegate:SliverChildListDelegate([
      const SizedBox(height:8),TextButton.icon(onPressed:()=>_open(Uri.parse('https://vedabase.io/en/library/'),context),icon:const Icon(Icons.open_in_new),label:const Text('Explore the full Vedabase library')),
@@ -93,7 +94,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>{
  Widget _gridBook(Map<String,dynamic> book,int index){
   final p=_map(book['progress']),color=_colors[index%_colors.length];
   return Card(key:ValueKey('grid-${book['key']}'),color:Colors.white,margin:EdgeInsets.zero,clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),child:InkWell(onTap:()=>_detail(book),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
-   _cover(book,color,large:true),const SizedBox(height:8),
+   Container(width:double.infinity,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:context.palette.background,borderRadius:BorderRadius.circular(12)),child:Center(child:_cover(book,color,large:true))),const SizedBox(height:8),
    Expanded(child:Align(alignment:Alignment.topCenter,child:Text(book['title'].toString(),textAlign:TextAlign.center,maxLines:3,overflow:TextOverflow.ellipsis,style: TextStyle(fontSize:13,fontWeight:FontWeight.w700,color:context.palette.primary)))),
    Text(_status(p['status']?.toString()),maxLines:1,style:TextStyle(fontSize:11,color:p['status']=='COMPLETED'?Colors.green:context.palette.accentInk,fontWeight:FontWeight.w600)),
   ]))));
