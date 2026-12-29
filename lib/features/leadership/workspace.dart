@@ -28,7 +28,7 @@ enum WorkspaceTool {
 }
 bool canUseWorkspace(String role,WorkspaceTool tool)=>switch(tool){
   WorkspaceTool.directory||WorkspaceTool.reminders=>['SERVANT_LEADER','SECTOR_LEADER','CIRCLE_LEADER','SUPER_ADMIN'].contains(role),
-  WorkspaceTool.modules=>role=='SERVANT_LEADER',
+  WorkspaceTool.modules=>['SERVANT_LEADER','SECTOR_LEADER','CIRCLE_LEADER'].contains(role),
   WorkspaceTool.initiation=>role=='CIRCLE_LEADER',
   WorkspaceTool.templates=>role=='SUPER_ADMIN',
   WorkspaceTool.meetings=>['SERVANT_LEADER','SECTOR_LEADER','CIRCLE_LEADER'].contains(role),
@@ -46,6 +46,11 @@ final workspaceProvider=FutureProvider.autoDispose.family<Object?,WorkspaceReque
 
 String idOf(OperationRow row)=>row['id'].toString();
 String nameOf(OperationRow row)=>row['fullName'].toString();
+String moduleBatchLabel(OperationRow row){
+ final name=(row['name']??(row['group'] as Map?)?['name']??'Assigned batch').toString();
+ final leader=(row['leader'] as Map?)?['fullName']?.toString().trim()??'';
+ return leader.isEmpty?name:name+' · '+leader;
+}
 bool memberMatches(OperationRow row,String query)=>['fullName','email','phone'].any((field)=>(row[field]?.toString()??'').toLowerCase().contains(query.trim().toLowerCase()));
 List<OperationRow> directoryMembers(Object? data)=>operationRows((data as Map)['members']);
 List<OperationRow> directoryGroups(Object? data)=>operationRows((data as Map)['groups']);
@@ -188,15 +193,15 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>{
   ]);
  });
  Widget modulePanel()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-  const Text('Select your assigned Bhakti Steps batch, module and devotee. New checklist questions are loaded from the server.'),
+  const Text('Select a Bhakti Steps batch within your leadership scope, then choose the module and devotee. All authorised leaders use the same saved checklist. New questions are loaded from the server.'),
   h('Choose batch and devotee'),
   load('batches',(data){
    final batches=operationRows(data);
-   if(batches.isEmpty)return const Text('No active Bhakti Steps batches assigned to you.');
+   if(batches.isEmpty)return const Text('No active Bhakti Steps batches in your leadership scope.');
    final batch=batches.where((b)=>idOf(b)==batchId).firstOrNull;
    final members=batch==null?<OperationRow>[]:operationRows(batch['members']).map((r)=>Map<String,dynamic>.from(r['user'] as Map)).toList();
    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    chooser(batches,batchId,(v)=>setState((){batchId=v;memberId=null;}),label:'Bhakti Steps batch',text:(r)=>(r['name']??(r['group'] as Map?)?['name']??'Assigned batch').toString()),
+    chooser(batches,batchId,(v)=>setState((){batchId=v;memberId=null;}),label:'Bhakti Steps batch',text:moduleBatchLabel),
     if(batch!=null)...[const SizedBox(height:12),chooser(members,memberId,(v)=>setState(()=>memberId=v),label:'Member',text:nameOf)],
    ]);
   }),
@@ -257,7 +262,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>{
     for(var i=0;i<draftItems.length;i++)ListTile(title:Text(draftItems[i]['label'].toString()),subtitle:Text(draftItems[i]['section'].toString()+' · '+draftItems[i]['type'].toString()),trailing:IconButton(icon:const Icon(Icons.remove_circle_outline),tooltip:'Remove draft item',onPressed:busy?null:()=>setState(()=>draftItems.removeAt(i)))),
     button(current==null?'Create module template':'Append questions',draftItems.isEmpty?null:()async{
      if(current==null&&title.text.trim().isEmpty){notice('Enter the official module title.');return;}
-     if(!await confirm('Save template?','Publish '+draftItems.length.toString()+' checklist questions to facilitators.','Save'))return;
+     if(!await confirm('Save template?','Publish '+draftItems.length.toString()+' checklist questions to authorised leaders.','Save'))return;
      await work((api)async{
       if(current==null){await api.post('/leadership/workspace/templates',data:{'title':title.text.trim(),'items':draftItems});}
       else{await api.patch('/leadership/workspace/templates/'+idOf(current)+'/items',data:{'templateRevision':current['revision'],'items':draftItems});}
