@@ -12,6 +12,7 @@ import 'leadership_models.dart';
 import 'leadership_provider.dart';
 import 'leadership_trend.dart';
 import 'leadership_operations.dart';
+import 'workspace.dart';
 
 class LeadershipHomeLink extends ConsumerWidget {
   const LeadershipHomeLink({super.key});
@@ -118,6 +119,7 @@ class _LeadershipScreenState extends ConsumerState<LeadershipScreen> {
             const SizedBox(height: 20),
             Text('Leadership tools', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
+            const WorkspaceLinks(),
             const LeadershipCareLink(),
             const LeadershipOperationLink(operation: LeadershipOperation.announcements, subtitle: 'Send updates to selected members'),
             const LeadershipOperationLink(operation: LeadershipOperation.zoom, subtitle: 'Review and import signed Japa reports'),
@@ -226,27 +228,48 @@ class _MetricGrid extends StatelessWidget {
   });
 }
 
-class _MembersPanel extends StatelessWidget {
+class _MembersPanel extends ConsumerStatefulWidget {
   const _MembersPanel({required this.data, required this.query, required this.filter,
     required this.onQuery, required this.onFilter, required this.onMember});
   final LeadershipOverview data;
   final String query, filter;
   final ValueChanged<String> onQuery, onFilter;
   final ValueChanged<LeadershipMember> onMember;
+  @override ConsumerState<_MembersPanel> createState()=>_MembersPanelState();
+}
+class _MembersPanelState extends ConsumerState<_MembersPanel>{
+  String? group;
   @override
   Widget build(BuildContext context) {
-    final members = data.members.where((m) => m.matches(query) &&
+    final actor=ref.watch(selectedUserProvider);
+    final canFilter=actor!=null&&canFilterGroups(actor.role);
+    final directory=canFilter?ref.watch(workspaceProvider((actorId:actor.id,resource:'directory'))):null;
+    final loaded=directory?.asData?.value;
+    final groups=loaded==null?<Map<String,dynamic>>[]:directoryGroups(loaded);
+    final scoped=loaded==null?<String>{}:directoryMembers(loaded).where((row)=>inWorkspaceGroup(row,group)).map(idOf).toSet();
+    final data=widget.data,query=widget.query,filter=widget.filter;
+    final members = data.members.where((m) => (group==null||scoped.contains(m.user.id)) && m.matches(query) &&
       (filter == 'All' || (filter == 'Submitted today' && m.submittedToday) ||
       (filter == 'No entry today' && !m.submittedToday))).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextFormField(initialValue: query, onChanged: onQuery,
+      TextFormField(initialValue: query, onChanged: widget.onQuery,
         decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Find a devotee')),
       const SizedBox(height: 8),
       Wrap(spacing: 6, runSpacing: 4, children: [
         for (final option in ['All', 'Submitted today', 'No entry today'])
-          ChoiceChip(label: Text(option), selected: option == filter, onSelected: (_) => onFilter(option)),
+          ChoiceChip(label: Text(option), selected: option == filter, onSelected: (_) => widget.onFilter(option)),
       ]),
       const SizedBox(height: 8),
+      if(canFilter)...[
+        if(loaded!=null)DropdownButtonFormField<String>(
+          initialValue:groups.any((g)=>idOf(g)==group)?group:'all',isExpanded:true,
+          decoration:const InputDecoration(labelText:'Bhakti Steps group'),
+          items:[const DropdownMenuItem(value:'all',child:Text('All groups')),
+            for(final g in groups)DropdownMenuItem(value:idOf(g),child:Text(g['name'].toString(),overflow:TextOverflow.ellipsis))],
+          onChanged:(value)=>setState(()=>group=value=='all'?null:value),
+        )else if(directory?.hasError==true)TextButton.icon(onPressed:()=>ref.invalidate(workspaceProvider((actorId:actor!.id,resource:'directory'))),icon:const Icon(Icons.refresh),label:const Text('Group list unavailable · Retry')),
+        const SizedBox(height:8),
+      ],
       Text('${members.length} of ${data.members.length} active devotees'),
       const SizedBox(height: 8),
       if (members.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16),
@@ -264,7 +287,7 @@ class _MembersPanel extends StatelessWidget {
             Text('${member.totals.submitted} recorded days · last ${member.lastRecordedDay ?? 'not recorded in period'}'),
           ]),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => onMember(member),
+          onTap: () => widget.onMember(member),
         )),
       ),
     ]);

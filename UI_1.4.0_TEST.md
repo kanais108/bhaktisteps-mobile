@@ -73,3 +73,10 @@ closing the player are not introduced by this UI branch.
 - Announcements: select explicit test members, review and send; check their inbox/read state and opt-in generic push with consenting test devices. Retry a confirmed request without duplication. Circle global read does not imply write scope.
 - Zoom: copy signed export from authenticated reporter, explicitly map test participants, import and retry duplicate. Reject tampering and wrong-scope mappings. No automatic matching or synchronization.
 - Reports: export 7/30 days; inspect Overview, Members, Daily trends and Reviewed Zoom Japa worksheets. Verify optional consolidated email goes only to the current leader's account. Existing reports retained. Verify no private notes or contact fields.
+
+## Leadership workspace (additional features)
+- Requires backend PR #9 and approved additive schema. Use synthetic data for test checklists. Member search: confirm Home/Profile and Leadership Centre links, search names/email/phone, filter by real Bhakti Steps group in directory and My Members for sector/circle leaders. No regular devotee access.
+- Module checklist: Super Admin creates official title and questions, facilitator selects assigned active Bhakti Steps batch and member, completes/saves/exports, verifies new appended question after refresh and old answers remain. No seed official module content supplied.
+- Initiation checklist: circle leader only, assigned candidate, 61 fields (source sample labels only). Verify saved PDF and Excel, deny other roles and cross-scope IDs, check conflict on concurrent edits, ensure sample personal answers never seeded. PDF English/Latin only; Excel preserves all scripts.
+- Team meetings: create meeting with assigned participants, record attendance/minutes/actions/status. Invited leaders read agenda; minutes/actions owner-only. Reject unrelated invite or edit.
+- Sadhana reminder: select current missing entries, confirm one daily scoped action and check test inbox. Optional push requires member opt-in and device permission. No automatic sends to real members.

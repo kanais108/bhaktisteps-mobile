@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../members/member_sadhana_screen.dart';
 import '../leadership/leadership_screen.dart';
 import '../leadership/leadership_operations.dart';
+import '../leadership/workspace.dart';
 import '../sadhana/sadhana_history_provider.dart';
 import '../sadhana/sadhana_history_screen.dart';
 import '../sadhana/sadhana_streak_provider.dart';
@@ -958,6 +959,13 @@ Please describe what happened:
                               title: 'Leadership Centre',
                               subtitle: 'Member directory and devotional insights',
                               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LeadershipScreen())),
+                            ),
+                            const Divider(height: 18),
+                            _actionTile(context,
+                              icon: Icons.person_search_outlined,
+                              title: 'Member search',
+                              subtitle: 'Find authorised devotees and groups',
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkspaceScreen(tool: WorkspaceTool.directory))),
                             ),
                             const Divider(height: 18),
                             _actionTile(context,

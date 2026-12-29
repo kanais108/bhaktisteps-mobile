@@ -12,6 +12,7 @@ import 'home_sadhana_card.dart';
 import '../events/zoom_japa_screen.dart';
 import '../leadership/leadership_screen.dart';
 import '../leadership/leadership_operations.dart';
+import '../leadership/workspace.dart';
 import 'daily_verse_card.dart';
 import '../calendar/today_devotional_card.dart';
 import '../book_marathon/book_marathon_screen.dart';
@@ -77,6 +78,7 @@ class HomeScreen extends ConsumerWidget {
                       const ZoomJapaHomeCard(),
                       const HomeSadhanaCard(),
                       const LeadershipHomeLink(),
+                      const MemberSearchHomeLink(),
                       const SizedBox(height: 10),
                       const AnnouncementsHomeLink(),
                       const SizedBox(height: 16),
